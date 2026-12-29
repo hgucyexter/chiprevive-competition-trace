@@ -1,0 +1,239 @@
+# ChipRevive 本机部署与接线 Runbook（M4）
+
+> 面向 workbuddy：照着本文从零把工程跑起来、接上本机凭证、完成真实回写与下单。
+> 云端交付包**不含任何真实凭证、不内置重依赖**；缺凭证时全链优雅降级、可离线复跑。
+
+- 文档版本：2026-12-28
+- 适用工程：`chiprevive_cloud/`（交付 zip 解压后的根目录）
+- 确定性原则：同输入同输出，重复运行逐字节一致；任何"已实测"都有对应命令与计数。
+
+---
+
+## 1. 环境要求
+
+| 组件 | 版本 | 用途 | 是否必需 |
+|---|---|---|---|
+| Python | 3.11+ | 核心评估/提质/全部离线测试 | 必需 |
+| Node.js | 18+ | 官方 `validate-source.js` 格式校验 | 仅格式校验时需要 |
+| 第三方 Python 包 | 无 | 核心零第三方依赖，标准库即可 | — |
+| 立创EDA 专业版（lceda-pro） | 本机已安装并登录 | 真实回写/下单 | 仅真实落地时需要 |
+
+校验：
+
+```bash
+python3 --version    # 期望 3.11+
+node --version       # 期望 v18+
+```
+
+---
+
+## 2. 目录与关键命令速查
+
+```
+src/
+├── board_ir.py              # L1 统一中间表示（含 ManufacturingFeatures）
+├── readers/                 # L2 kicad / eprj3 reader
+├── eprj3/                   # L2 eprj3 格式层（确定性）
+├── writers/                 # L2 回写器：DryRun + RealCLI（M1）
+├── process_capability/      # M5 工艺能力库：规则/特征/M 真实评分
+├── observability/           # M6 诊断收集器 + 集中工程默认
+├── mcp_gov/                 # M2 MCP 治理：校验/熔断/门控/Token/HITL
+├── multiagent/              # M3 多 Agent：DAG/路由/Critic/回滚/编排
+├── scoring.py               # L3 RI 评估（M 维已实化）
+├── solver.py                # L3 载流/温升/微带阻抗
+├── repair.py / docgen.py / lcsc.py / mcp_client.py / llm_client.py
+├── experts/                 # 13 专家库
+└── orchestrator.py          # L5 端到端编排
+tests/                       # 7 个测试套件 + 变异测试 + 夹具
+```
+
+端到端：
+
+```bash
+# 评估 + 文档补全 + 提质，生成报告
+python3 src/orchestrator.py data/samples/pic_programmer.kicad_pcb \
+        --report reports/out.json
+
+# 许愿模式：13 专家按 DAG 整链运行
+python3 src/orchestrator.py data/samples/pic_programmer.kicad_pcb \
+        --wishful --report reports/wishful.json
+```
+
+---
+
+## 3. 全量离线验证（零凭证即可跑）
+
+建议统一加 `PYTHONDONTWRITEBYTECODE=1`，避免生成 `__pycache__`。
+
+### 3.1 全量 Python 测试
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 tests/run_all.py
+```
+
+预期：7 个套件全部通过，累计 **119** 用例。
+
+| 套件 | 预期 | 覆盖 |
+|---|---|---|
+| tests/run_tests.py | 14/14 | 原有核心流水线（解析/文档/供应链/求解/专家） |
+| tests/test_eprj3.py | 48/48 | eprj3 格式层专项 |
+| tests/test_observability.py | 6/6 | M6 诊断与配置 |
+| tests/test_process_capability.py | 10/10 | M5 工艺规则与 M 评分 |
+| tests/test_mcp_gov.py | 18/18 | M2 校验/熔断/门控/Token/HITL |
+| tests/test_multiagent.py | 13/13 | M3 DAG/路由/Critic/回滚/编排 |
+| tests/test_real_writer.py | 10/10 | M1 真实回写守卫/审批/一致性 |
+
+也可单独运行任一套件，例如：
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 tests/test_mcp_gov.py
+```
+
+### 3.2 官方 Node 格式校验
+
+```bash
+for f in $(find tests -name '*.epcb2' | sort); do
+  node reference/format_skill/validate-source.js "$f" --json
+done
+```
+
+预期：每个夹具 `ok=true`、`errors=0`。当前内置夹具：
+
+- `tests/fixtures/demo_sensor.eprj3/pcb/main.epcb2`
+- `tests/fixtures/consistency.eprj3/pcb/main.epcb2`
+
+### 3.3 变异测试（反假绿）
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 tests/mutation_test.py
+```
+
+预期：**10/10 KILLED**。每个变异都能让对应测试失败，证明测试有效、无假绿。
+
+### 3.4 确定性核对
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 src/orchestrator.py \
+        data/samples/pic_programmer.kicad_pcb --report /tmp/a.json
+PYTHONDONTWRITEBYTECODE=1 python3 src/orchestrator.py \
+        data/samples/pic_programmer.kicad_pcb --report /tmp/b.json
+cmp /tmp/a.json /tmp/b.json && echo "逐字节一致"
+```
+
+---
+
+## 4. 本机接线清单（凭证与步骤）
+
+云端代码已就绪，以下凭证**全部经环境变量或构造参数注入，不写进源码**。
+未提供时对应能力优雅降级，绝不伪装已实测。
+
+### 4.1 LLM（OpenAI 兼容接口）
+
+| 环境变量 | 说明 |
+|---|---|
+| `LLM_BASE_URL` | OpenAI 兼容服务地址 |
+| `LLM_API_KEY` | API key |
+| `LLM_MODEL` | 模型名 |
+
+```bash
+export LLM_BASE_URL="https://your-endpoint/v1"
+export LLM_API_KEY="sk-xxxx"
+export LLM_MODEL="your-model"
+```
+
+未配置时自动使用 `FallbackLLM`（确定性模板，`is_fallback=True`），流程仍可跑，
+但文档/电路方案为回退模板，需人审。
+
+### 4.2 立创 MCP token（供应链）
+
+| 环境变量 | 说明 |
+|---|---|
+| `LCSC_MCP_TOKEN` | 立创商城 MCP 鉴权 bearer token |
+| `LCSC_MCP_REFRESH_TOKEN` | 可选，OAuth 刷新用 |
+
+MCP 地址：`https://agent.szlcsc.com/mcp`。
+工具名不写死：首次调用时经 `mcp_gov.calibrate` 用 `list_tools` 校准，
+未命中显式报错（无 `names[0]` 兜底）。未配置 token 时供应链维度降级，
+单器件查询失败进 `Diagnostics`，不静默跳过。
+
+### 4.3 立创EDA 专业版登录态与真实回写（M1）
+
+真实回写有双重守卫，必须显式开启：
+
+```bash
+# 1) 确认 lceda-pro 已安装并完成账号登录（本机登录态由客户端持有）
+# 2) 显式开启真实回写总开关
+export CHIPREVIVE_ALLOW_REAL_WRITE=1
+```
+
+- 未设置该变量时，`RealCLIWriter` 拒绝实例化，`select_writer()` 一律返回 `DryRunWriter`。
+- 真实命令执行经 `CLITransport` 的注入式 `runner`；未注入 runner 时首次执行显式报错，
+  不伪装成功。workbuddy 需把本机 lceda-pro 扩展/CLI 的实际调用封装为
+  `runner(command) -> dict` 并构造注入（见 §5）。
+- 每条变更须 `approved=True`（HITL 批准），未批准不写。
+- 写入后依次等待 `waitForPersistReady` 与 `waitForAllDocsConsistent`，超时返回失败。
+
+### 4.4 下单
+
+下单属高风险写操作，云端**不实现自动下单**。workbuddy 在本机完成真实回写、
+人审确认后，通过 lceda-pro 客户端人工下单；Agent 仅负责把工程做到可下单状态并
+给出 RI/文档/供应链证据，不绕过平台风控。
+
+---
+
+## 5. 真实回写接线示例（本机代码）
+
+```python
+from writers import CLITransport, RealCLIWriter
+from board_ir import BoardIR
+
+# 把本机 lceda-pro 扩展/CLI 的真实调用封装为 runner
+def my_runner(command: dict) -> dict:
+    method = command["method"]
+    # 这里对接本机扩展/CLI 的真实 IPC；返回值须含 ok/ready/consistent 字段
+    if method == "submit":
+        return {"ok": True}
+    if method == "waitForPersistReady":
+        return {"ready": True}
+    if method == "waitForAllDocsConsistent":
+        return {"consistent": True}
+    raise RuntimeError("未知方法")
+
+transport = CLITransport("my_project", runner=my_runner)
+writer = RealCLIWriter(transport, target="my_project")
+result = writer.write_project(BoardIR(), target="my_project")
+assert result.ok and result.dry_run is False
+```
+
+HITL 统一契约（M2 与 M3 共用）：`hitl(subject) -> bool`。
+
+```python
+from mcp_gov import CallbackHITL
+hitl = CallbackHITL(lambda subject: confirm_with_engineer(subject))
+```
+
+---
+
+## 6. 故障排查
+
+| 现象 | 原因 / 处理 |
+|---|---|
+| `RealWriteError: 云端环境默认禁止真实回写` | 未设置 `CHIPREVIVE_ALLOW_REAL_WRITE=1`，或当前应使用 DryRun |
+| `RealWriteError: 本机 CLI runner 未注入` | 未把本机 lceda-pro 调用封装为 runner 注入，见 §5 |
+| `TokenError: 未配置 token` | 缺少对应环境变量；设置后重试，否则该能力保持降级 |
+| `ToolNotFoundError` | list_tools 中无匹配工具，检查 MCP 权限/服务，不可用 names[0] 兜底 |
+| `BreakerOpenError` | 连续失败触发熔断，等待恢复超时或排查底层服务后重试 |
+| `waitForPersistReady/...Consistent 超时` | 工程未持久化/多文档不一致，检查 lceda-pro 状态后重跑 |
+| 出现 `__pycache__` | 命令未加 `PYTHONDONTWRITEBYTECODE=1`，删除后重跑 |
+
+---
+
+## 7. 验收清单（交付前自检）
+
+- [ ] `tests/run_all.py`：9 套件 143 用例全绿（离线验收须清除 `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` / `LCSC_MCP_TOKEN` / `LCSC_MCP_REFRESH_TOKEN`，见 `docs/known_boundaries.md` 边界 6）
+- [ ] Node `validate-source.js`：全部夹具 ok=true
+- [ ] `mutation_test.py`：10/10 KILLED
+- [ ] 重复运行逐字节一致（确定性，离线 FallbackLLM 模式）
+- [ ] 工作树无 `__pycache__` / `.git` / `_backup` / 临时文件
+- [ ] 无硬编码密钥、无 TODO/NotImplementedError（抽象基类除外）、无过期链接
+- [ ] 全新目录解压后复跑全部测试通过

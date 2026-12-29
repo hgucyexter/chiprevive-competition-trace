@@ -1,0 +1,126 @@
+"""端到端编排。
+
+三种模式：
+  默认流水线：解析 -> 评估 -> 文档补全 -> 迭代提质 -> 报告
+  自动查料流水线 --auto-supply：解析 -> 自动查料 -> 默认流水线（无凭证诚实降级）
+  许愿模式 --wishful：解析 -> 13 专家按 DAG 整链运行 -> 汇总
+命令行：
+  python3 orchestrator.py <工程路径> [--report out.json] [--auto-supply | --wishful]
+"""
+import argparse
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+from readers import read            # noqa: E402
+from scoring import evaluate        # noqa: E402
+from docgen import DocGenerator     # noqa: E402
+from repair import RepairEngine     # noqa: E402
+from experts import run_wishful     # noqa: E402
+from lcsc import LCSCSupply         # noqa: E402
+
+
+def run_pipeline(path: str, supply: dict = None, diagnostics=None) -> dict:
+    """端到端流水线；supply=None 保持手动注入语义不变。
+
+    diagnostics 可选：外部（如自动查料阶段）产生的诊断事件，合并进报告，
+    使报告自带完整、可计数的诊断记录（不可删除、不改名既有字段）。
+    """
+    ir = read(path)
+    if diagnostics is not None and diagnostics is not ir.diagnostics:
+        for event in diagnostics.events:
+            ir.diagnostics.record(event.code, event.message, event.source,
+                                  event.line_no, event.context)
+
+    initial = evaluate(ir, supply=supply)
+    docs = DocGenerator().generate(ir)
+    refinement = RepairEngine().refine(ir)
+    final = evaluate(ir, supply=supply)
+
+    return {
+        'project': ir.project.name,
+        'initial': initial.to_dict(),
+        'generated_documents': docs,
+        'refinement': refinement.to_dict(),
+        'final': final.to_dict(),
+        'diagnostics': ir.diagnostics.to_list(),
+    }
+
+
+def run_auto_supply_pipeline(path: str, supply_client=None) -> dict:
+    """解析 -> 自动查料 -> 流水线；无可用凭证时诚实降级并记入诊断。"""
+    ir = read(path)
+    client = supply_client if supply_client is not None else LCSCSupply(
+        diagnostics=ir.diagnostics)
+    if not client.available():
+        ir.diagnostics.record(
+            'LCSC_SUPPLY_UNAVAILABLE',
+            '自动查料降级：未配置 LCSC_MCP_TOKEN，供应链映射为空')
+        supply = {}
+    else:
+        supply = client.build_supply_map(ir)
+    return run_pipeline(path, supply=supply, diagnostics=ir.diagnostics)
+
+
+def run_wishful_pipeline(path: str, context: dict = None) -> dict:
+    ir = read(path)
+    summary = run_wishful(ir, context or {})
+    # 附 RI 评估，体现"许愿板可复刻性兜底"
+    summary['replicability'] = evaluate(ir).to_dict()
+    return summary
+
+
+def main():
+    ap = argparse.ArgumentParser(description='芯活 ChipRevive 端到端流水线')
+    ap.add_argument('project')
+    ap.add_argument('--report', default=None)
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument('--wishful', action='store_true',
+                      help='许愿模式：运行 13 专家 DAG 整链')
+    mode.add_argument('--auto-supply', action='store_true',
+                      help='自动查料：解析 -> 立创 MCP 查料 -> 流水线（无凭证诚实降级）')
+    ap.add_argument('--current', type=float, default=2.0,
+                    help='许愿模式假设的电源电流（A）')
+    args = ap.parse_args()
+
+    if args.wishful:
+        report = run_wishful_pipeline(
+            args.project,
+            {'current_a': args.current, 'narrow_type': 'foc_drive',
+             'specs': {'current_a': args.current}})
+    elif args.auto_supply:
+        report = run_auto_supply_pipeline(args.project)
+    else:
+        report = run_pipeline(args.project)
+
+    text = json.dumps(report, ensure_ascii=False, indent=2)
+    if args.report:
+        os.makedirs(os.path.dirname(args.report), exist_ok=True)
+        with open(args.report, 'w', encoding='utf-8') as f:
+            f.write(text)
+        print('报告已写入:', args.report)
+    else:
+        print(text)
+
+    if args.auto_supply:
+        degraded = any(e['code'] == 'LCSC_SUPPLY_UNAVAILABLE'
+                       for e in report['diagnostics'])
+        print('查料状态:', '降级（未配置 LCSC_MCP_TOKEN，供应链映射为空）'
+              if degraded else '自动查料已执行')
+        print(f"RI: {report['initial']['ri']} -> "
+              f"{report['final']['ri']}（{report['final']['grade']}）")
+    elif not args.wishful:
+        print(f"\nRI: {report['initial']['ri']} -> "
+              f"{report['final']['ri']}（{report['final']['grade']}）")
+    else:
+        print(f"\n许愿模式：{report['expert_count']} 专家 | "
+              f"critical {report['n_critical']} | "
+              f"warning {report['n_warning']} | "
+              f"RI {report['replicability']['ri']}")
+
+
+if __name__ == '__main__':
+    main()

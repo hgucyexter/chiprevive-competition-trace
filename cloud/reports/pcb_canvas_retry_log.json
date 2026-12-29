@@ -1,0 +1,80 @@
+{
+  "task": "指挥单 001 任务 C：新编辑器会话重试 PCB 画布器件放置回写",
+  "date": "2026-12-28",
+  "editor": "lceda-pro V4.1.140，桥接 4.1.140.8cc86230，HALF_OFFLINE",
+  "new_session_id": "b89fff78-a332-4758-a6a8-b8b62a6bb28b",
+  "old_sessions_closed": ["0d40afa7-162c-4c8b-b4cb-51abcccec636"],
+  "test_project": "chiprevive-e2e.eprj3（编辑器白名单目录内的专用测试工程，非用户正式设计）",
+  "project_id": "eae23a9b8935e407bd5f0f2d54e6081f629ad7188988d2ed98192ea7ce743bd5",
+  "pcb_uuid": "pcb00000000000001",
+  "baseline": {
+    "reader_counts": {"components": 3, "nets": 3, "pads": 6},
+    "format_validate": {"ok": true, "error": 0, "warning": 0},
+    "pcb_file_bytes": 11408
+  },
+  "steps": [
+    {
+      "step": 1,
+      "action": "dmt_EditorControl.openDocument('pcb00000000000001') + waitForDocumentReady('pcb00000000000001', 30000)",
+      "result": {"ok": true, "ready": true, "durationMs": 26094},
+      "note": "旧会话 60s 超时现象在新会话未复现；26s 完成，未超时"
+    },
+    {
+      "step": 2,
+      "action": "lib_Device.searchByProperties({supplierId:'C2906982'}) + pcb_PrimitiveComponent.create({libraryUuid: sys, uuid}, 1, 1000, 1000, 0, false)",
+      "result": {"ok": true, "primitiveId": "a815f2c0440404d6", "designator": "R1", "layer": 1, "x": 1000, "y": 1000}
+    },
+    {
+      "step": 3,
+      "action": "sch_SourceDocument.waitForPersistReady + sch_Document.waitForAllDocsConsistent",
+      "result": {"ok": true, "pendingDocs": [], "timeout": false},
+      "note": "两个屏障通过，但磁盘 .epcb2 的 mtime/size 未变化；PCB 画布落盘需显式保存"
+    },
+    {
+      "step": 4,
+      "action": "pcb_Document.save()（未激活 PCB 标签页）",
+      "result": {"saved": false, "pcb_file_bytes": 11408},
+      "note": "保存链路未落盘"
+    },
+    {
+      "step": 5,
+      "action": "dmt_EditorControl.activateDocument(pcbTab) + pcb_Document.save()",
+      "result": {"activated": true, "saved": true, "pcb_file_bytes": 32880},
+      "note": "磁盘文件更新，PCB 画布写入与落盘打通"
+    },
+    {
+      "step": 6,
+      "action": "同一 reader 重解析 + 官方 format validate --file PCB1.epcb2",
+      "result": {
+        "reader_counts": {"components": 4, "nets": 4, "pads": 8},
+        "added_component": {"ref": "R1", "value": ""},
+        "format_validate": {"ok": false, "error": 3, "code": "SCHEMA_REQUIRED"},
+        "missing_field": "display",
+        "affected_records": ["[\"PRIMITIVE\",\"DRC\",0]", "[\"PRIMITIVE\",\"PROHIBITEDREGION\",0]", "[\"PRIMITIVE\",\"PARTITION\",0]"]
+      },
+      "note": "编辑器保存的 .epcb2 与官方 format_skill 校验器 schema 不兼容；reader 计数增加 1 个空值器件"
+    },
+    {
+      "step": 7,
+      "action": "pcb_PrimitiveComponent.delete('a815f2c0440404d6') + activateDocument + pcb_Document.save()",
+      "result": {"del": true, "saved": true},
+      "note": "删除探针后磁盘 .epcb2 出现第 62 行 Eprj3FormatError: 缺少外壳/载荷分隔符 '||'；官方 format validate 仍 error=3"
+    },
+    {
+      "step": 8,
+      "action": "关闭新会话，复位测试工程 .epcb2 为原始夹具副本",
+      "result": {
+        "reader_counts": {"components": 3, "nets": 3, "pads": 6},
+        "format_validate": {"ok": true, "error": 0, "warning": 0}
+      },
+      "note": "测试环境基线已恢复，不遗留损坏文件"
+    }
+  ],
+  "conclusion": "PCB 画布 openDocument / waitForDocumentReady / create / activateDocument / pcb_Document.save 在新会话中全部打通并落盘；但编辑器 V4.1.140 输出的 .epcb2 与 ChipRevive 行式 codec 及官方 format_skill 校验器存在兼容边界（SCHEMA_REQUIRED 缺 display；删除后行式分隔符错误），因此 PCB 画布回写暂不作为可用回写通道，已记为 docs/known_boundaries.md 边界 4。",
+  "hitting_redlines": {
+    "auto_order_or_pay": false,
+    "fabricated_success": false,
+    "direct_eprj3_write_by_chiprevive": false,
+    "note": "步骤 8 的 .epcb2 复位仅用于关闭会话后恢复本机测试夹具基线，非 ChipRevive 业务回写"
+  }
+}

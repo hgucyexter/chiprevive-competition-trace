@@ -1,0 +1,5 @@
+{"url": "https://oshwhub.com/mengxinyuan/project_knmgvjfl", "title": "基于 STM32 与 HarmonyOS 的护眼台灯", "description": "基于STM32与HarmonyOS的多传感器智能护眼台灯：BH1750闭环调光、NTC测温、声控开关、20kHz无频闪PWM、OLED显示、蓝牙App控制，支持一键SOS、环境报警、倒计时关灯。", "keywords": "蓝牙/蓝牙mesh、课设/毕设、立创开源硬件平台"}
+{"url": "https://oshwhub.com/m.nk/project_kugtwzcc", "title": "CH552G Touch Light V2", "description": "基于 CH552G 增强型 51 单片机的低成本开源拓展板，集成 Type-C 锂电充电保护、5V 升压、WS2812 幻彩灯与 2*8Pin 扩展口；电路已验证，适合触摸灯控与快速原型。", "keywords": "沁恒、消费电子、DIY设计、立创开源硬件平台"}
+{"url": "https://oshwhub.com/shinaidong/project_qncffxyl", "title": "2835LED触控灯", "description": "添加了2×4排针，可通过连接跳线帽来实现SGL8022W的四种模式，只需要用跳线帽连接OPT1、OPT2就可以实现模式的转换（功能的实现需要重新给芯片上电，额外加了个船型开关）", "keywords": "训练营、立创开源硬件平台"}
+{"url": "https://oshwhub.com/ni_hao_a/project_webrmhty", "title": "ESP32S3 空心杯 四轴 无人机", "description": "使用esp32s3作为主控，可电压、电流测量，附带陀螺仪、气压计、磁力计，可扩展激光测距、光流、gps等模块，可以接接收机，总重量100g，1s电源", "keywords": "ESP系列、DIY设计、立创开源硬件平台"}
+{"url": "https://oshwhub.com/eda_dhfddrsk/project_xguvnswt", "title": "沉金 PCB 角色通行证 CK-002 小鞠知花", "description": "原作漫画线稿转沉金，不AI重绘。49.87×99.87mm、黑阻焊白丝印沉金PCB通行证，挂绳槽可挂包，可一键复刻下单（选沉金+黑阻焊）。同人作品仅供个人学习交流，勿商用。", "keywords": "DIY设计、开源复刻、面板设计、立创开源硬件平台"}

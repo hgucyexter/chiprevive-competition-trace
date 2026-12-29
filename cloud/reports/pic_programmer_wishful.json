@@ -1,0 +1,813 @@
+{
+  "project": "pic_programmer",
+  "stages": [
+    "design",
+    "simulate",
+    "layout",
+    "review",
+    "transform"
+  ],
+  "expert_count": 13,
+  "n_critical": 1,
+  "n_warning": 4,
+  "results": [
+    {
+      "expert": "power",
+      "stage": "design",
+      "findings": [
+        {
+          "severity": "info",
+          "rule": "PWR-03",
+          "message": "识别到线性稳压(LDO)",
+          "evidence": "需校核压差与功耗/发热"
+        }
+      ],
+      "proposals": [],
+      "metrics": {
+        "inductors": 1,
+        "diodes": 12,
+        "capacitors": 8,
+        "power_ics": [
+          {
+            "ref": "U3",
+            "type": "ldo",
+            "value": "7805"
+          }
+        ],
+        "power_tree_rails": []
+      },
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "expert": "embedded",
+      "stage": "design",
+      "findings": [
+        {
+          "severity": "warning",
+          "rule": "EMB-01",
+          "message": "未发现外部晶振",
+          "evidence": "若使用内部 RC 可忽略，否则需外部时钟"
+        },
+        {
+          "severity": "info",
+          "rule": "EMB-02",
+          "message": "未发现独立调试/SWD 接口",
+          "evidence": "建议预留以便烧录与排障"
+        },
+        {
+          "severity": "info",
+          "rule": "EMB-03",
+          "message": "主控 U6 最小系统需确认：去耦/复位/时钟/启动配置",
+          "evidence": "结合安全专家的去耦检查"
+        }
+      ],
+      "proposals": [
+        {
+          "action": "生成固件交付清单(BSP/驱动/烧录说明)",
+          "target": "主控",
+          "basis": "配套硬件交付，降低上手门槛",
+          "confidence": 0.7,
+          "requires_human": true,
+          "dry_run": true
+        }
+      ],
+      "metrics": {
+        "mcu": [
+          {
+            "ref": "U6",
+            "value": "PIC_8_PINS"
+          },
+          {
+            "ref": "U5",
+            "value": "PIC_18_PINS"
+          }
+        ],
+        "crystals": 0,
+        "debug_ports": []
+      },
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "expert": "narrowgen",
+      "stage": "design",
+      "findings": [
+        {
+          "severity": "info",
+          "rule": "NG-02",
+          "message": "按【foc_drive】模板生成 6 个功能块",
+          "evidence": "器件为通用类型，不臆造具体料号"
+        }
+      ],
+      "proposals": [
+        {
+          "action": "模板实例化并经人审后落地为 .eprj3",
+          "target": "新工程",
+          "basis": "功率走线约 0.78mm，满足热/电一阶边界",
+          "confidence": 0.6,
+          "requires_human": true,
+          "dry_run": true
+        }
+      ],
+      "metrics": {
+        "narrow_type": "foc_drive",
+        "topology": "FOC 三相驱动：MCU + 三相半桥 + 电流采样 + 编码器",
+        "block_list": [
+          "主控 MCU",
+          "三相栅极驱动",
+          "6×MOS 半桥",
+          "电流采样(分流/霍尔)",
+          "编码器接口",
+          "母线电容"
+        ],
+        "specs": {
+          "current_a": 2.0
+        },
+        "power_width_mm": 0.78
+      },
+      "status": "degraded",
+      "note": "模板化生成，真实 .eprj3 需本地 CLI 落地"
+    },
+    {
+      "expert": "simulation",
+      "stage": "simulate",
+      "findings": [
+        {
+          "severity": "critical",
+          "rule": "SIM-01",
+          "message": "走线载流不足：2.0A 超过容量 1.45A",
+          "evidence": "存在过热/熔断风险"
+        }
+      ],
+      "proposals": [
+        {
+          "action": "加宽走线至安全裕量",
+          "target": "电源走线",
+          "basis": "需约 0.78mm",
+          "confidence": 0.9,
+          "requires_human": true,
+          "dry_run": true
+        }
+      ],
+      "metrics": {
+        "trace_width_mm": 0.5,
+        "current_a": 2.0,
+        "capacity_a": 1.45,
+        "current_margin": -0.28
+      },
+      "status": "degraded",
+      "note": "一阶闭式估算，非 SPICE/场仿真"
+    },
+    {
+      "expert": "layout",
+      "stage": "layout",
+      "findings": [],
+      "proposals": [
+        {
+          "action": "电源网络按推荐线宽铺铜",
+          "target": "电源走线",
+          "basis": "2.0A 满足温升10℃需约 0.78mm",
+          "confidence": 0.8,
+          "requires_human": true,
+          "dry_run": true
+        }
+      ],
+      "metrics": {
+        "placed_ratio": 1.0,
+        "density_per_cm2": 0.4,
+        "recommend_power_width_mm": 0.78,
+        "smt_count": 0,
+        "tht_count": 63
+      },
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "expert": "stackup_imp",
+      "stage": "layout",
+      "findings": [
+        {
+          "severity": "info",
+          "rule": "STK-02",
+          "message": "3 层板：建议设置完整参考地平面",
+          "evidence": "保证受控阻抗与回流"
+        }
+      ],
+      "proposals": [
+        {
+          "action": "单端高速线按 50Ω 控制线宽",
+          "target": "高速信号",
+          "basis": "介质0.2mm/FR4 下约 0.33mm",
+          "confidence": 0.8,
+          "requires_human": true,
+          "dry_run": true
+        },
+        {
+          "action": "差分对按 100Ω 控制并等长",
+          "target": "差分信号",
+          "basis": "约 0.05mm/线，注意线距",
+          "confidence": 0.8,
+          "requires_human": true,
+          "dry_run": true
+        }
+      ],
+      "metrics": {
+        "layers": 3,
+        "dielectric": 4.4,
+        "width_for_50ohm_mm": 0.33,
+        "width_for_100ohm_mm": 0.05
+      },
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "expert": "enclosure",
+      "stage": "layout",
+      "findings": [
+        {
+          "severity": "info",
+          "rule": "ENC-01",
+          "message": "建议 6 个安装孔，四角内缩 3.5mm",
+          "evidence": "孔径按 M3 螺钉约 3.2mm"
+        }
+      ],
+      "proposals": [
+        {
+          "action": "外壳按连接器位置开接口窗",
+          "target": "外壳侧壁",
+          "basis": "共 10 个连接器需开窗，留装配公差",
+          "confidence": 0.7,
+          "requires_human": true,
+          "dry_run": true
+        },
+        {
+          "action": "高热区外壳开散热孔/槽",
+          "target": "外壳",
+          "basis": "自然对流散热，兼顾防尘",
+          "confidence": 0.6,
+          "requires_human": true,
+          "dry_run": true
+        }
+      ],
+      "metrics": {
+        "board_size_mm": [
+          154.4,
+          98.01
+        ],
+        "enclosure_inner_mm": [
+          157.4,
+          101.01
+        ],
+        "enclosure_outer_mm": [
+          160.4,
+          104.01
+        ],
+        "wall_thickness_mm": 1.5,
+        "mounting_holes": 6,
+        "hole_inset_mm": 3.5
+      },
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "expert": "safety",
+      "stage": "review",
+      "findings": [
+        {
+          "severity": "warning",
+          "rule": "SAF-04",
+          "message": "3 个 MOS 管需核对 SOA 安全工作区与热降额",
+          "evidence": "需结合 datasheet 的 Vds/Id 曲线"
+        }
+      ],
+      "proposals": [
+        {
+          "action": "按 SOA 校核并留裕量",
+          "target": "MOS 管",
+          "basis": "防止开关/负载瞬态击穿",
+          "confidence": 0.6,
+          "requires_human": true,
+          "dry_run": true
+        }
+      ],
+      "metrics": {
+        "voltage_domains": [],
+        "ic_count": 6,
+        "cap_count": 8,
+        "cap_per_ic": 1.33,
+        "component_density_per_cm2": 0.4
+      },
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "expert": "si_pi",
+      "stage": "review",
+      "findings": [
+        {
+          "severity": "warning",
+          "rule": "SIPI-01",
+          "message": "电源网络 /pic_sockets/VCC_PIC 一阶温升 21℃ 偏高",
+          "evidence": "按 2.0A / 0.5mm 估算"
+        },
+        {
+          "severity": "warning",
+          "rule": "SIPI-01",
+          "message": "电源网络 VCC 一阶温升 21℃ 偏高",
+          "evidence": "按 2.0A / 0.5mm 估算"
+        },
+        {
+          "severity": "info",
+          "rule": "SIPI-02",
+          "message": "高速/差分网络 /CLOCK-RB6 需控阻抗与回流路径",
+          "evidence": "建议参考叠层阻抗专家的线宽"
+        },
+        {
+          "severity": "info",
+          "rule": "SIPI-02",
+          "message": "高速/差分网络 /PC-CLOCK-OUT 需控阻抗与回流路径",
+          "evidence": "建议参考叠层阻抗专家的线宽"
+        },
+        {
+          "severity": "info",
+          "rule": "SIPI-02",
+          "message": "高速/差分网络 unconnected-(U5-OSC1{slash}CLKI-Pad16) 需控阻抗与回流路径",
+          "evidence": "建议参考叠层阻抗专家的线宽"
+        },
+        {
+          "severity": "info",
+          "rule": "SIPI-02",
+          "message": "高速/差分网络 unconnected-(U5-OSC2{slash}CLKO-Pad15) 需控阻抗与回流路径",
+          "evidence": "建议参考叠层阻抗专家的线宽"
+        }
+      ],
+      "proposals": [
+        {
+          "action": "加宽电源走线/铺铜",
+          "target": "/pic_sockets/VCC_PIC",
+          "basis": "满足温升10℃需约 0.78mm",
+          "confidence": 0.7,
+          "requires_human": true,
+          "dry_run": true
+        },
+        {
+          "action": "加宽电源走线/铺铜",
+          "target": "VCC",
+          "basis": "满足温升10℃需约 0.78mm",
+          "confidence": 0.7,
+          "requires_human": true,
+          "dry_run": true
+        }
+      ],
+      "metrics": {
+        "/pic_sockets/VCC_PIC_温升℃": 20.9,
+        "VCC_温升℃": 20.9,
+        "high_speed_nets": [
+          "/CLOCK-RB6",
+          "/PC-CLOCK-OUT",
+          "unconnected-(U5-OSC1{slash}CLKI-Pad16)",
+          "unconnected-(U5-OSC2{slash}CLKO-Pad15)"
+        ]
+      },
+      "status": "degraded",
+      "note": "仅一阶估算，精确场求解需专业 SI/PI 工具"
+    },
+    {
+      "expert": "ddr",
+      "stage": "review",
+      "findings": [],
+      "proposals": [],
+      "metrics": {
+        "ddr_nets": []
+      },
+      "status": "ok",
+      "note": "未检测到 DDR 相关网络"
+    },
+    {
+      "expert": "subsystem",
+      "stage": "transform",
+      "findings": [
+        {
+          "severity": "info",
+          "rule": "SUB-01",
+          "message": "提炼出 16 个可复用子系统",
+          "evidence": "均来自本板真实连通关系，可入库复用"
+        }
+      ],
+      "proposals": [
+        {
+          "action": "子系统跨板移植并重算适配参数",
+          "target": "子系统库",
+          "basis": "按新供电轨/控制接口/板框重算，整体迁移子电路",
+          "confidence": 0.7,
+          "requires_human": true,
+          "dry_run": true
+        }
+      ],
+      "metrics": {
+        "subsystem_count": 16,
+        "subsystems": [
+          {
+            "name": "电源/功能模块@U6",
+            "core": "U6",
+            "members": [
+              "C6",
+              "C7",
+              "R12",
+              "R13",
+              "R18",
+              "R21",
+              "U6"
+            ],
+            "nets": [
+              "/CLOCK-RB6",
+              "/DATA-RB7",
+              "/VPP{slash}MCLR",
+              "/pic_sockets/VCC_PIC",
+              "unconnected-(U6-GP2-Pad5)",
+              "unconnected-(U6-GP4{slash}OSC2-Pad3)",
+              "unconnected-(U6-GP5{slash}OSC1-Pad2)"
+            ]
+          },
+          {
+            "name": "电源/功能模块@U1",
+            "core": "U1",
+            "members": [
+              "C6",
+              "C7",
+              "R12",
+              "R13",
+              "R21",
+              "U1"
+            ],
+            "nets": [
+              "/CLOCK-RB6",
+              "/DATA-RB7",
+              "/pic_sockets/VCC_PIC",
+              "unconnected-(U1-WP-Pad7)"
+            ]
+          },
+          {
+            "name": "电源/功能模块@U4",
+            "core": "U4",
+            "members": [
+              "C1",
+              "C4",
+              "D10",
+              "D2",
+              "D4",
+              "D6",
+              "L1",
+              "R10",
+              "R14",
+              "R20",
+              "U4"
+            ],
+            "nets": [
+              "Net-(D10-A)",
+              "Net-(U4-FB+)",
+              "Net-(U4-Vc)",
+              "VCC",
+              "unconnected-(U4-FB--Pad3)",
+              "unconnected-(U4-S{slash}S-Pad4)"
+            ]
+          },
+          {
+            "name": "电源/功能模块@U5",
+            "core": "U5",
+            "members": [
+              "C6",
+              "C7",
+              "R12",
+              "R13",
+              "R18",
+              "R21",
+              "U5"
+            ],
+            "nets": [
+              "/CLOCK-RB6",
+              "/DATA-RB7",
+              "/VPP{slash}MCLR",
+              "/pic_sockets/VCC_PIC",
+              "unconnected-(U5-OSC1{slash}CLKI-Pad16)",
+              "unconnected-(U5-OSC2{slash}CLKO-Pad15)",
+              "unconnected-(U5-RA0-Pad17)",
+              "unconnected-(U5-RA1-Pad18)",
+              "unconnected-(U5-RA2-Pad1)",
+              "unconnected-(U5-RA3-Pad2)",
+              "unconnected-(U5-RB0-Pad6)",
+              "unconnected-(U5-RB1-Pad7)",
+              "unconnected-(U5-RB2-Pad8)",
+              "unconnected-(U5-RB3-Pad9)",
+              "unconnected-(U5-RB4-Pad10)",
+              "unconnected-(U5-RB5-Pad11)",
+              "unconnected-(U5-T0ckl-Pad3)"
+            ]
+          },
+          {
+            "name": "电源/功能模块@U2",
+            "core": "U2",
+            "members": [
+              "C1",
+              "D2",
+              "D3",
+              "D4",
+              "D5",
+              "D6",
+              "D7",
+              "L1",
+              "R1",
+              "R12",
+              "R13",
+              "R14",
+              "R20",
+              "R3",
+              "R5",
+              "R8",
+              "U2"
+            ],
+            "nets": [
+              "/DATA-RB7",
+              "/PC-DATA-IN",
+              "Net-(D2-A)",
+              "Net-(D4-A)",
+              "Net-(D6-A)",
+              "Net-(R12-Pad1)",
+              "Net-(R13-Pad1)",
+              "Net-(R8-Pad1)",
+              "VCC"
+            ]
+          },
+          {
+            "name": "电源/功能模块@U3",
+            "core": "U3",
+            "members": [
+              "C1",
+              "C2",
+              "D1",
+              "D2",
+              "D4",
+              "D6",
+              "L1",
+              "R14",
+              "R20",
+              "U3"
+            ],
+            "nets": [
+              "Net-(D1-K)",
+              "VCC"
+            ]
+          },
+          {
+            "name": "接口模块@P101",
+            "core": "P101",
+            "members": [
+              "P101"
+            ],
+            "nets": []
+          },
+          {
+            "name": "接口模块@P102",
+            "core": "P102",
+            "members": [
+              "P102"
+            ],
+            "nets": []
+          },
+          {
+            "name": "接口模块@P103",
+            "core": "P103",
+            "members": [
+              "P103"
+            ],
+            "nets": []
+          },
+          {
+            "name": "接口模块@P104",
+            "core": "P104",
+            "members": [
+              "P104"
+            ],
+            "nets": []
+          },
+          {
+            "name": "接口模块@P105",
+            "core": "P105",
+            "members": [
+              "P105"
+            ],
+            "nets": []
+          },
+          {
+            "name": "接口模块@P106",
+            "core": "P106",
+            "members": [
+              "P106"
+            ],
+            "nets": []
+          },
+          {
+            "name": "接口模块@P3",
+            "core": "P3",
+            "members": [
+              "C6",
+              "C7",
+              "P3",
+              "R12",
+              "R13",
+              "R18",
+              "R21"
+            ],
+            "nets": [
+              "/CLOCK-RB6",
+              "/DATA-RB7",
+              "/VPP{slash}MCLR",
+              "/pic_sockets/VCC_PIC",
+              "unconnected-(P3-Pad10)",
+              "unconnected-(P3-Pad13)",
+              "unconnected-(P3-Pad14)",
+              "unconnected-(P3-Pad15)",
+              "unconnected-(P3-Pad16)",
+              "unconnected-(P3-Pad17)",
+              "unconnected-(P3-Pad18)",
+              "unconnected-(P3-Pad19)",
+              "unconnected-(P3-Pad2)",
+              "unconnected-(P3-Pad20)",
+              "unconnected-(P3-Pad21)",
+              "unconnected-(P3-Pad22)",
+              "unconnected-(P3-Pad23)",
+              "unconnected-(P3-Pad24)",
+              "unconnected-(P3-Pad25)",
+              "unconnected-(P3-Pad26)",
+              "unconnected-(P3-Pad27)",
+              "unconnected-(P3-Pad28)",
+              "unconnected-(P3-Pad29)",
+              "unconnected-(P3-Pad3)",
+              "unconnected-(P3-Pad30)",
+              "unconnected-(P3-Pad33)",
+              "unconnected-(P3-Pad34)",
+              "unconnected-(P3-Pad35)",
+              "unconnected-(P3-Pad36)",
+              "unconnected-(P3-Pad37)",
+              "unconnected-(P3-Pad38)",
+              "unconnected-(P3-Pad4)",
+              "unconnected-(P3-Pad5)",
+              "unconnected-(P3-Pad6)",
+              "unconnected-(P3-Pad7)",
+              "unconnected-(P3-Pad9)"
+            ]
+          },
+          {
+            "name": "接口模块@P2",
+            "core": "P2",
+            "members": [
+              "C6",
+              "C7",
+              "P2",
+              "R12",
+              "R13",
+              "R18",
+              "R21"
+            ],
+            "nets": [
+              "/CLOCK-RB6",
+              "/DATA-RB7",
+              "/VPP{slash}MCLR",
+              "/pic_sockets/VCC_PIC",
+              "unconnected-(P2-Pad10)",
+              "unconnected-(P2-Pad11)",
+              "unconnected-(P2-Pad12)",
+              "unconnected-(P2-Pad13)",
+              "unconnected-(P2-Pad14)",
+              "unconnected-(P2-Pad15)",
+              "unconnected-(P2-Pad16)",
+              "unconnected-(P2-Pad17)",
+              "unconnected-(P2-Pad18)",
+              "unconnected-(P2-Pad2)",
+              "unconnected-(P2-Pad21)",
+              "unconnected-(P2-Pad22)",
+              "unconnected-(P2-Pad23)",
+              "unconnected-(P2-Pad24)",
+              "unconnected-(P2-Pad25)",
+              "unconnected-(P2-Pad26)",
+              "unconnected-(P2-Pad3)",
+              "unconnected-(P2-Pad4)",
+              "unconnected-(P2-Pad5)",
+              "unconnected-(P2-Pad6)",
+              "unconnected-(P2-Pad7)",
+              "unconnected-(P2-Pad9)"
+            ]
+          },
+          {
+            "name": "接口模块@J1",
+            "core": "J1",
+            "members": [
+              "J1",
+              "R1",
+              "R2",
+              "R3",
+              "R4",
+              "R5",
+              "R6"
+            ],
+            "nets": [
+              "/PC-CLOCK-OUT",
+              "/PC-DATA-IN",
+              "/PC-DATA-OUT",
+              "/VPP_ON",
+              "unconnected-(J1-P6-Pad6)",
+              "unconnected-(J1-P9-Pad9)",
+              "unconnected-(J1-Pad1)",
+              "unconnected-(J1-Pad2)"
+            ]
+          },
+          {
+            "name": "接口模块@P1",
+            "core": "P1",
+            "members": [
+              "D1",
+              "P1"
+            ],
+            "nets": [
+              "Net-(D1-A)"
+            ]
+          }
+        ]
+      },
+      "status": "ok",
+      "note": ""
+    },
+    {
+      "expert": "reconfigure",
+      "stage": "transform",
+      "findings": [],
+      "proposals": [],
+      "metrics": {
+        "risky_components": []
+      },
+      "status": "ok",
+      "note": "无断供/可替代风险器件（需注入供应链数据）"
+    },
+    {
+      "expert": "datasheet",
+      "stage": "transform",
+      "findings": [],
+      "proposals": [],
+      "metrics": {
+        "output_contract": [
+          "引脚复用表",
+          "机械封装尺寸",
+          "原理图符号",
+          "焊盘",
+          "钢网分块",
+          "硬约束(去耦距离/差分阻抗/散热)"
+        ]
+      },
+      "status": "placeholder",
+      "note": "无 PDF/抽取输入，先交付建库契约；接入后高置信+人工复核"
+    }
+  ],
+  "replicability": {
+    "ri": 38.0,
+    "grade": "暂不可复刻",
+    "sub": {
+      "D": {
+        "score": 0,
+        "weight": 25,
+        "details": [
+          "缺 README/工程说明（-5）",
+          "缺 BOM 清单（-6）",
+          "缺 制造文件（-5）",
+          "缺 装配说明（-4）",
+          "缺 测试/验收说明（-3）"
+        ]
+      },
+      "S": {
+        "score": 0,
+        "weight": 35,
+        "details": [
+          "供应链数据待接入立创 MCP"
+        ]
+      },
+      "M": {
+        "score": 25.0,
+        "weight": 25,
+        "details": [
+          "工艺 profile：JLCPCB_FR4_1oz_standard（2026-12-28）",
+          "最小线宽：370 处全部满足门槛 0.1mm",
+          "最小间距：2 处全部满足门槛 0.1mm",
+          "钻孔孔径：251 处全部满足门槛 0.2mm",
+          "PTH 环宽：244 处全部满足门槛 0.18mm"
+        ]
+      },
+      "C": {
+        "score": 13,
+        "weight": 15,
+        "details": [
+          "3 层板（+2 门槛）"
+        ]
+      }
+    }
+  }
+}

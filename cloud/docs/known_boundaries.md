@@ -1,0 +1,42 @@
+# 已知边界（Known Boundaries）
+
+版本：v1.1（2026-12-28）
+说明：本文只陈述实测事实、触发条件与当前处理方式，不把受阻项包装成成功项。路径均为工程内相对路径。
+
+---
+
+## 边界 1：编辑器工程索引格式化 JSON 触发 `EPRJ3_BAD_INDEX_VERSION`
+
+- **现象**：lceda-pro V4.1.140 新建的文件夹工程，其工程索引是格式化 JSON（非云端格式文档定义的行式 `||` 日志）；ChipRevive 解析时会记录一条 `EPRJ3_BAD_INDEX_VERSION` 诊断事件。不影响器件/网络/焊盘解析与评分。
+- **触发条件**：读取由 lceda-pro 编辑器直接创建并保存的 `.eprj3` 文件夹工程；v1.1 起该事件可通过 `run_pipeline` 报告的 `diagnostics` 字段直接看到。
+- **当前处理方式**：容错解析并显式记入 `Diagnostics`（不静默吞错）；不改动 reader 的行式索引契约。若需完全消除该诊断，需云端评估是否扩展索引解析格式。
+
+## 边界 2：接入真实 LLM 后输出非逐字节一致
+
+- **现象**：配置 `LLM_API_KEY` 等环境变量后，文档与提质方案由真实模型生成，同输入重复运行的输出随模型响应变化；离线无凭证的 `FallbackLLM` 模式下，重复运行仍逐字节一致（`cmp` 通过）。
+- **触发条件**：`LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` 已注入，走 `LLMClient(is_fallback=False)`。
+- **当前处理方式**：确定性验收一律在无凭证 `FallbackLLM` 模式下执行；真实 LLM 输出单独标注 `is_fallback=False` 与模型名，不与回退输出混列。报告 JSON 中密钥 0 命中。
+
+## 边界 3：自动查料路径（B1）的能力范围与降级条件
+
+- **现象**：`src/orchestrator.py --auto-supply` 单命令执行「解析 → 自动查料 → 流水线」。无 `LCSC_MCP_TOKEN` 时，`LCSCSupply().build_supply_map(ir)` 返回空映射，S 维按 0 计，报告 `diagnostics` 记 `LCSC_SUPPLY_UNAVAILABLE`，CLI 打印「降级」；不伪装成已查到现货。有凭证时按线上 `search_components` / `find_alternatives` 真实契约查料，严格口径判定（精确料号/型号+现货=`instock`；模糊命中+现货或精确型号有替代=`alt`；证据不足=`unknown`，不臆断 EOL），单器件失败记 `LCSC_PART_QUERY_FAILED` 进诊断。
+- **触发条件**：`--auto-supply` 与 `--wishful` 互斥；无 token 或 MCP 不可用时进入降级分支。
+- **当前处理方式**：默认流水线仍为 `supply=None` 手动注入语义；自动查料能力范围限于立创商城在售商品与替代料查询，不自动下单、不自动付费，查料结果需人审后用于工程决策。
+
+## 边界 4：PCB 画布回写状态（本批新会话重试结论）
+
+- **现象**：换用全新编辑器会话后，`dmt_EditorControl.openDocument` + `waitForDocumentReady` 在约 26s 内成功（旧会话 60s 超时未复现），`pcb_PrimitiveComponent.create` 成功放置器件（primitiveId `a815f2c0440404d6`）。但 `sch_SourceDocument.waitForPersistReady` 与 `sch_Document.waitForAllDocsConsistent` 通过后磁盘 `.epcb2` 未更新；必须显式 `activateDocument` + `pcb_Document.save()` 才落盘（11,408 → 32,880 字节）。保存后的产物与 ChipRevive 行式 codec 及官方校验器不兼容：同一 reader 解析为 4 器件/4 网络/8 焊盘（新增 1 个空值 R1），`format validate` 报 3 个 `SCHEMA_REQUIRED`（缺 `display`，涉及 `DRC`/`PROHIBITEDREGION`/`PARTITION` 记录）；删除探针后保存导致 `.epcb2` 第 62 行 `Eprj3FormatError: 缺少外壳/载荷分隔符 '||'`。
+- **触发条件**：通过 `pcb_PrimitiveComponent` 在 PCB 画布增删器件并由 `pcb_Document.save()` 写回 `.epcb2`。
+- **当前处理方式**：PCB 画布回写**未打通为可用通道**，已关闭会话并将测试工程 `.epcb2` 复位为原始夹具（复位后 reader 3/3/6、`format validate` error=0）。完整操作日志见 `reports/pcb_canvas_retry_log.json`。当前可用的真实回写通道是原理图 Source API（`SCH_SourcePrimitiveComponent.update` + `waitForPersistReady` / `waitForAllDocsConsistent`，详见 `docs/runbook.md` 与本机适配层）。建议云端评估是否适配编辑器 V4.1.140 的 `.epcb2` 输出格式。
+
+## 边界 5：样例板 KiCad 解析诊断在 v1.1 报告中可见
+
+- **现象**：`run_pipeline` 对 `data/samples/pic_programmer.kicad_pcb` 生成 2 条 `KICAD_BAD_NUMBER` 诊断（数值无法解析 `['clearance', 'outline']`，context=`clearance`）。v1.0 报告未序列化诊断，v1.1 起在 `diagnostics` 字段可见；RI 仍为 38.0 → 61.0，既有字段逐项不变。
+- **触发条件**：解析含 `clearance`/`outline` 非数值字段的 KiCad 样例板。
+- **当前处理方式**：容错解析并显式记录诊断；不修改输入样例，不把该诊断当作阻断错误。
+
+## 边界 6：离线全量测试须在凭证隔离环境执行
+
+- **现象**：本机已注入真实 `LLM_API_KEY` 与 `LCSC_MCP_TOKEN` 后，直接执行 `tests/run_all.py` 会失败：`run_tests.py` 有用例触达真实 DeepSeek 接口（实测返回 HTTP 500 `internal_error`），`test_lcsc_contract.py` 的 C14「无 token available=False」因真实 token 存在而失败（13/14）。这不是代码回归，而是离线桩与真实凭证环境冲突。
+- **触发条件**：运行离线测试套件时 User/Process 环境变量中存在 `LLM_API_KEY`（或 `LLM_BASE_URL`/`LLM_MODEL`）或 `LCSC_MCP_TOKEN`/`LCSC_MCP_REFRESH_TOKEN`。
+- **当前处理方式**：离线验收统一在子进程清除上述凭证后执行（`env -u LLM_API_KEY -u LLM_BASE_URL -u LLM_MODEL -u LCSC_MCP_TOKEN -u LCSC_MCP_REFRESH_TOKEN PYTHONDONTWRITEBYTECODE=1 python tests/run_all.py`），实测 9 套件 143/143 全绿、连续两次输出逐字节一致；不改用户环境变量、不修改 C14 桩以掩盖冲突。建议云端评估是否为 C14 增加环境变量显式隔离。
