@@ -25,6 +25,10 @@ class Proposal:
     confidence: float = 0.0
     requires_human: bool = True
     dry_run: bool = True
+    # D26：统一 Proposal/Change 真实 writer 契约
+    approved: bool = False
+    dimension: str = ""
+    key: str = ""
 
 
 @dataclass

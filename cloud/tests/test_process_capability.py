@@ -25,8 +25,9 @@ def main():
 
     # 2) available_profiles 确定性
     profs = available_profiles()
-    assert len(profs) == 1 and profs[0] is DEFAULT_PROFILE
-    n += 1; print("PASS - P2 内置 profile 列表确定")
+    assert len(profs) >= 2 and DEFAULT_PROFILE in profs
+    assert all(p.source and p.version and p.fetched_at for p in profs)
+    n += 1; print("PASS - P2 内置 profile 多档且元信息完整（D16口径）")
 
     # 3) builder 收集与排序，忽略非正值
     b = ManufacturingFeaturesBuilder()
@@ -80,11 +81,13 @@ def main():
 
     # 9) 缺类图元不参与计分（归一化仍以 25 为满分）
     partial = BoardIR()
-    partial.manufacturing = ManufacturingFeatures(hole_diameters_mm=[0.6])
+    partial.manufacturing = ManufacturingFeatures(
+        hole_diameters_mm=[0.6], annular_rings_mm=[0.5])
     s9 = score_manufacturing(partial)
-    assert s9.score == 25.0
-    assert any('不参与计分' in d for d in s9.details)
-    n += 1; print("PASS - P9 缺类图元不参与计分并归一化")
+    assert s9.score == 11.0
+    assert any('coverage=0.44' in d for d in s9.details)
+    assert any('未评估' in d for d in s9.details)
+    n += 1; print("PASS - P9 缺类记0且披露 coverage（D13口径）")
 
     # 10) 自定义 profile 注入生效
     from process_capability.rules import ProcessProfile

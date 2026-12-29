@@ -43,6 +43,75 @@
 - 离线 FallbackLLM 模式逐字节一致；真实 LLM 输出单独标注
 - 新增边界 6（`docs/known_boundaries.md`）：本机已注入真实 LLM/LCSC 凭证时直接跑离线套件会触达真实服务并导致 C14 桩冲突，须在子进程清除凭证后执行；同步更新 `docs/runbook.md` 验收清单为 9 套件 143 用例
 
+## v1.2（2026-12-29，指挥单 002 满级回升）
+
+### 1. P0 组 11 项（D1/D2/D4/D5/D6/D9/D10/D11/D13/D17/D24）
+
+| 编号 | 改动文件 | 行为变化 | 验证 |
+|---|---|---|---|
+| D1 | `src/scoring.py`（新增 `supply_by_ref`/`supply_stats`）、`src/experts/transform_experts.py` | 生产者与消费者统一走 `supply_by_ref`；`ref`/`lcsc`/`mpn` 三键统一可查；重复 lcsc 引用与缺 ref 记显式诊断；S 明细披露 unknown 与无料号数 | `test_v12.py` D1-1…D1-5；两器件全现货 S=35.0、一停产 17.5 |
+| D2 | `src/board_ir.py`、`src/docgen.py`、`src/repair.py` | `Documents.content` 承载真实 LLM 正文；`fact_check` 校验事实头/BOM 行数；`persist()` 经人审落盘 README/BOM/ASSEMBLY/TEST 四文件，失败记 `DOC_FACT_MISMATCH` | 桌面真 API 实测 4 文件落盘，README 含「63 器件 · 111 网络 · 3 层板」；D2-1…D2-4 |
+| D4 | `src/board_ir.py`、`src/readers/kicad_reader.py`、`src/repair.py` | `Net`/`Component` 新增 `min_width_mm`；reader 记录逐网络最小线宽；`Change.payload` 携带 `net/from_mm/to_mm/basis`，目标线宽由 `solver.required_width` 实算，`_apply_geometry` 真正改 IR 并重算 M | D4-1…D4-3；2A/1oz/ΔT10 目标 0.781mm，无电源网络记 `NO_POWER_NETWORK_GEOMETRY` |
+| D5 | `src/repair.py`、`src/orchestrator.py`、`src/multiagent/orchestrator.py` | `refine(..., supply=None)` 贯通评估与报告，`run_pipeline` 透传 supply | D5-1/D5-2；`refinement.start_ri == initial.ri` |
+| D6 | `src/lcsc.py`、`app/backend.py` | 查询键只取 `lcsc`/`mpn`，禁止用 `comp.value` 模糊查料；无料号记 `UNRESOLVED_NO_PARTNO` 且不进映射 | D6-1…D6-3；`pic` 63 条诊断、S 明细「63 器件无料号，S 不可评」；见 `docs/known_boundaries.md` 边界 7 |
+| D9 | `src/multiagent/critic.py` | 结构化 JSON 裁决（approve/reject + issues + evidence），解析失败保守拒绝；`CriticVerdict.evidence` | D9-1…D9-4；桌面真跑 `CRITIC_REJECTED_CHANGE` 4 条 |
+| D10 | `src/llm_client.py`、`src/repair.py`、`src/multiagent/orchestrator.py` | 红蓝独立角色实例（`get_llm(role='independent_critic')` 低温 0.0），`critic_independent` 进报告；多 Agent 写操作前经 `Critic.review` | D10-1…D10-3；拒批时 writer 操作 0 条 |
+| D11 | `src/multiagent/orchestrator.py` | 修正治理反转：`dry_run` 只登记不审批；真实提案经 HITL 批准才 apply，拒批记 `WRITE_DENIED_BY_HITL` 且不中断全链 | D11-1…D11-3 |
+| D13 | `src/process_capability/m_score.py` | 固定分母 25，缺失类别记 0 并披露 `coverage=已评类别分值和/25`，杜绝缺类归一化满分 | D13-1…D13-3；`demo_sensor` M 25.0→18.0（D14 补间距后） |
+| D17 | `src/experts/board_experts.py`、`src/experts/review_experts.py` | 仿真优先取 `ir.nets[*].min_width_mm` 实测线宽；无实测时标 `assumed=True` 且 severity 降 `info`；电流优先级 context→器件耐流推断→情景假设 | D17-1…D17-4；`pic` SIM-01 仍 critical 但 `assumed=False`，追到 `/pic_sockets/VCC_PIC` 0.35mm |
+| D24 | `src/repair.py` | `Change.key` 稳定幂等键（dimension\|target\|from→to），`submitted` 集合去重，重复记 trace `duplicate-skipped` | D24-1/D24-2 |
+
+### 2. P1 组 15 项（D3/D7/D8/D12/D14/D15/D16/D18/D19/D20/D21/D22/D23/D25/D26）
+
+| 编号 | 改动文件 | 行为变化 | 验证 |
+|---|---|---|---|
+| D3 | `src/scoring.py` | `DOC_ITEMS` 补足 2 分（6+6+5+5+3=25），D 维上限回到 25 | D3-1/D3-2；`pic` final D=25、RI 63.0 |
+| D7 | `src/lcsc.py`、`src/scoring.py` | 识别 `stock/quantity/stockCount/inventory/available/stockQty` 与 `data.*` 嵌套；`unknown` 计数进 S 明细 | D7-1…D7-3 |
+| D8 | `src/lcsc.py` | 替代判定校验 `product_code` 差异与可购状态 | D8-1…D8-3 |
+| D12 | `src/orchestrator.py`、`src/multiagent/orchestrator.py` | 新增 `--multiagent` / `run_multiagent_pipeline`；收敛改为「无有效变更或达标」 | D12-1；CLI 产出 `dag_layers=5`、`trace=11`、`critic_independent=True` |
+| D14 | `src/readers/eprj3_reader.py` | 同层铜箔/焊盘 AABB 最近间距（近似、抽样上限 400），`clearances_mm` 不再恒空 | D14-1/D14-2；`demo_sensor` 间距从 0 条变为已评估 |
+| D15 | `src/readers/kicad_reader.py` | KiCad 设计规则值移入 `design_rule_clearances_mm`，`clearances_mm` 改为焊盘 AABB 实测间距（近似） | D15-1；`pic` 间距样本 2→157 处 |
+| D16 | `src/process_capability/rules.py`、`scripts/fetch_capabilities.py` | 3 档 profile（1/2L 1oz、4L+ 1oz、1/2L 2oz）带 `fetched_at`；`select_profile` 按层数/铜厚选档；离线刷新脚本产出带 `sha256` 快照，运行时只读 | D16-1/D16-2；3 层板选 4L+ 档 |
+| D18 | `src/lcsc.py`、`src/mcp_gov/governance.py` | 查料接受 `governed` 客户端，校准读工具动态注册进 allowlist，启用熔断与参数校验 | D18-1…D18-3 |
+| D19 | `src/mcp_client.py` | 401→`TokenProvider.refresh_token()`→重试 1 次；429/5xx/URLError 指数退避；SSE 聚合全部 `data:` 事件 | D19-1…D19-3 |
+| D20 | `src/writers/real_writer.py` | `apply()` 成功语义 = 已提交 + `waitForPersistReady` + `waitForAllDocsConsistent`，否则抛「已提交未确认」 | D20-1 |
+| D21 | `src/writers/real_writer.py` | `write_project` 支持 `verifier` 写后重读语义校验，不一致判 `inconsistent` 并记录 `last_good_operations` 补偿状态 | D21-1 |
+| D22 | `src/orchestrator.py`（v1.1 已落地，v1.2 汇总） | 报告 `diagnostics` 汇总 reader/lcsc/upgrade 全部事件 | D22-1；`pic` 报告 9 条诊断（含 2 条 `KICAD_BAD_NUMBER`） |
+| D23 | `src/orchestrator.py`（v1.1 已落地，v1.2 复核） | `--auto-supply` 单命令自动查料与无凭证诚实降级 | CLI 实测 `exit=0`、降级提示、RI 38.0→63.0 |
+| D25 | `src/repair.py`、`src/docgen.py` | 文档落盘必经人审；无 hitl 不落盘但内存置位路径保持 | D25-1；桌面 GUI 显式点击运行视为本次人审授权 |
+| D26 | `src/experts/base.py`、`src/writers/real_writer.py` | `Proposal` 增 `approved/dimension/key`；`RealCLIWriter.apply` 对缺字段给 `WRITE_CONTRACT_UNSUPPORTED` | D26-1/D26-2 |
+
+### 3. P2 组 5 项（D27–D31）
+
+| 编号 | 改动文件 | 行为变化 | 验证 |
+|---|---|---|---|
+| D27 | `src/mcp_gov/circuit_breaker.py` | `adaptive_from(latencies, error_rate, n)` 由 P95 延迟与错误率推导 `recovery=max(30,4×P95)`，默认值不变 | D27-1 |
+| D28 | `src/scoring.py` | `ComplexityProfile` 阈值数据化 + 可注入密度项；默认档与历史逐字节一致 | D28-1/D28-2 |
+| D29 | `src/readers/kicad_reader.py`、`src/readers/eprj3_reader.py` | 封装属性无法判定记 `unknown` 与诊断（不再猜 THT）；缺封装索引记 `EPRJ3_UNKNOWN_MOUNT` | D29-1；`pic` 7 个 `exclude_from_bom` 归 unknown |
+| D30 | `src/solver.py` | 增 IPC-2152 查表插值互校、`capacity_range` 区间、带状线/差分阻抗；1mm/1oz/ΔT10 仍 2.39 A | D30-1…D30-3 |
+| D31 | `src/multiagent/orchestrator.py` | `trace.add` 记录步骤真实前后 RI，不再恒 0 | D31-1、A12 |
+
+### 4. 口径变更（既有测试断言同步，共 7 处，原断言/新断言/理由）
+
+| 测试 | 原断言 | 新断言 | 理由 |
+|---|---|---|---|
+| `run_tests.py` T2 | `res.final_ri == 61` | `== 63` | D3 将 D 满分从 23 补至 25 |
+| `test_process_capability.py` P2 | `len(profs) == 1` | `>= 2` 且元信息完整 | D16 多档工艺 profile |
+| `test_process_capability.py` P9 | 仅孔 → `s9.score == 25.0` | 孔+环宽 → `11.0` + `coverage=0.44` | D13 固定分母 25、缺类记 0 |
+| `test_multiagent.py` A6 | `_FakeModel.chat` 返回 `"ok"` | 返回结构化 approve JSON | D9 解析失败保守拒绝 |
+| `test_multiagent.py` A12 | `start_ri == final_ri` | `final_ri >= start_ri` 且 trace 前后非恒 0 | D12/D31 原则性修正 |
+| `test_lcsc_contract.py` C10–C13 | `_ir()` 无 lcsc（用 value 查料） | `_ir()` 带 `lcsc='C2906982'` | D6 禁止器件值当料号；诊断断言语义不变 |
+| `test_v11.py` V3/V4/V5/V7/V8 | demo RI `40.0/63.0` | `33.0/58.0` | D13 固定分母 + D14 补间距后 demo M=18.0（coverage=0.72） |
+
+### 5. v1.2 最终护栏数字
+
+- 全量 Python 测试：**10 套件 214/214**（既有 143 + 新增 `test_v12.py` 71），凭证隔离口径连续两次输出逐字节一致
+- 变异测试：**10/10 KILLED**（M9 片段随 D26 契约同步为 `if not change.approved:`）
+- Node `validate-source.js`：2 个 `.epcb2` 夹具均 `ok=true`、`error=0`、`warning=0`
+- 零第三方依赖、无密钥落盘、工作树无 `__pycache__`/`.git`/`_backup`/临时文件
+- 桌面真 API 实测（DeepSeek + 立创 MCP）：`pic` RI 38.0→63.0，4 个真文档落盘，`critic_independent=True`，诊断 5 类共 78 条
+- 基线样本 `reports/pic_programmer_report.json` 与 `pic_programmer_wishful.json` 已重生成，v1.1 旧样本移入 `reports/archive/`
+
 ## v1.0（2026-12-28，云端基线）
 
 - 基线包：`chiprevive_cloud.zip`，454,101 字节，SHA256 `9ab78dace17d61d86d19ee021c411facf39beaa2e0d2aef64758d78851c9b10d`。

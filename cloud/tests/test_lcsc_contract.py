@@ -76,7 +76,7 @@ def make(diag=None):
 
 
 def _ir(value='10k'):
-    c = type('C', (), {'ref': 'R1', 'lcsc': None, 'value': value})()
+    c = type('C', (), {'ref': 'R1', 'lcsc': 'C2906982', 'mpn': '', 'value': value})()
     return type('IR', (), {'components': [c]})()
 
 

@@ -9,8 +9,15 @@
   - Min. track width and spacing (1 oz, 1-/2-layer): 0.10 / 0.10 mm (4 / 4 mil)
   - Min. mechanical drill diameter (2+ layer): 0.10 mm 为加价极限；常规机械钻孔 0.20 mm
   - PTH annular ring (2-layer, 1 oz): 推荐 ≥0.25 mm，绝对最小 0.18 mm
+
+D16：多档 profile（1/2 层与 4+ 层）+ 版本化快照；运行时只读快照，不联网。
 """
 from dataclasses import dataclass
+import hashlib
+import json
+import os
+
+SNAPSHOT_FILE = "capabilities_snapshot.json"
 
 
 @dataclass(frozen=True)
@@ -23,6 +30,7 @@ class ProcessProfile:
     min_annular_ring_mm: float
     source: str
     version: str
+    fetched_at: str = ""
 
 
 SOURCE_URL = "https://jlcpcb.com/capabilities/"
@@ -31,19 +39,111 @@ DATA_VERSION = "2026-12-28"
 # 常规（经济、不加价）1 oz FR4 工艺：用绝对最小口径作为硬门槛，
 # 其中机械钻孔取常规可加工的 0.20 mm（0.10 mm 属加价极限，不作为默认门槛）。
 JLCPCB_STANDARD_1OZ = ProcessProfile(
-    name="JLCPCB_FR4_1oz_standard",
+    name="JLCPCB_FR4_1oz_1-2L",
     min_trace_width_mm=0.10,
     min_trace_spacing_mm=0.10,
     min_drill_diameter_mm=0.20,
     min_annular_ring_mm=0.18,
     source=SOURCE_URL,
     version=DATA_VERSION,
+    fetched_at="2026-12-28",
+)
+
+# 4+ 层 1 oz FR4 常规档：层间对准与蚀刻余量更紧，门槛相应收紧。
+JLCPCB_MULTILAYER_1OZ = ProcessProfile(
+    name="JLCPCB_FR4_1oz_4L+",
+    min_trace_width_mm=0.10,
+    min_trace_spacing_mm=0.10,
+    min_drill_diameter_mm=0.20,
+    min_annular_ring_mm=0.20,
+    source=SOURCE_URL,
+    version=DATA_VERSION,
+    fetched_at="2026-12-28",
+)
+
+# 2 oz 加厚铜档：蚀刻侧蚀更明显，线宽/间距需放宽。
+JLCPCB_STANDARD_2OZ = ProcessProfile(
+    name="JLCPCB_FR4_2oz_1-2L",
+    min_trace_width_mm=0.15,
+    min_trace_spacing_mm=0.15,
+    min_drill_diameter_mm=0.25,
+    min_annular_ring_mm=0.20,
+    source=SOURCE_URL,
+    version=DATA_VERSION,
+    fetched_at="2026-12-28",
 )
 
 # 默认 profile（云端评估统一使用，可经构造参数替换为本机实际板厂能力）。
 DEFAULT_PROFILE = JLCPCB_STANDARD_1OZ
 
+_BUILTIN_PROFILES = (
+    JLCPCB_STANDARD_1OZ,
+    JLCPCB_MULTILAYER_1OZ,
+    JLCPCB_STANDARD_2OZ,
+)
 
-def available_profiles():
-    """返回全部内置工艺 profile（确定性顺序）。"""
-    return (JLCPCB_STANDARD_1OZ,)
+
+def _snapshot_path():
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), SNAPSHOT_FILE)
+
+
+def load_snapshot(path=None) -> dict:
+    """只读加载离线抓取的工艺能力快照；校验 sha256，异常时返回空字典。"""
+    p = path or _snapshot_path()
+    if not os.path.exists(p):
+        return {}
+    try:
+        raw = open(p, 'rb').read()
+        data = json.loads(raw.decode('utf-8'))
+        if data.get('sha256') and data['sha256'] != hashlib.sha256(
+                json.dumps(data.get('profiles', []), ensure_ascii=False,
+                           sort_keys=True).encode('utf-8')).hexdigest():
+            return {}
+        return data
+    except (OSError, ValueError, TypeError):
+        return {}
+
+
+def available_profiles(path=None):
+    """返回全部可用工艺 profile（确定性顺序）；快照存在时优先只读快照。"""
+    snap = load_snapshot(path)
+    if snap.get('profiles'):
+        out = []
+        for item in snap['profiles']:
+            try:
+                out.append(ProcessProfile(
+                    name=item['name'],
+                    min_trace_width_mm=float(item['min_trace_width_mm']),
+                    min_trace_spacing_mm=float(item['min_trace_spacing_mm']),
+                    min_drill_diameter_mm=float(item['min_drill_diameter_mm']),
+                    min_annular_ring_mm=float(item['min_annular_ring_mm']),
+                    source=item.get('source', SOURCE_URL),
+                    version=item.get('version', ''),
+                    fetched_at=item.get('fetched_at', ''),
+                ))
+            except (KeyError, TypeError, ValueError):
+                continue
+        if out:
+            return tuple(out)
+    return _BUILTIN_PROFILES
+
+
+def select_profile(layers: int, copper_weight: str = "",
+                   profiles=None) -> ProcessProfile:
+    """按层数/铜厚选档：3 层及以上选 4+ 层档，2 oz 选加厚铜档。"""
+    profs = list(profiles if profiles is not None else available_profiles())
+    if not profs:
+        return DEFAULT_PROFILE
+    want_2oz = '2oz' in str(copper_weight).lower().replace(' ', '')
+    if layers >= 3:
+        for p in profs:
+            if '4L+' in p.name and (not want_2oz or '2oz' in p.name):
+                return p
+    if want_2oz:
+        for p in profs:
+            if '2oz' in p.name and '4L+' not in p.name:
+                return p
+    for p in profs:
+        if '1-2L' in p.name and '2oz' not in p.name:
+            return p
+    return profs[0]

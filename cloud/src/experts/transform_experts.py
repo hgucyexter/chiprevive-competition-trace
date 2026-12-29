@@ -102,11 +102,14 @@ class ReconfigureExpert(Expert):
         supply = context.get("supply", {})
         r = self._result()
 
+        # D1：统一供应链键契约，禁止各自猜 key
+        from scoring import supply_by_ref
+        mapped = supply_by_ref(ir, supply)
         risky = [c for c in ir.components
-                 if supply.get(c.lcsc or c.ref) in ("eol", "alt")]
+                 if mapped.get(c.ref) in ("eol", "alt")]
         r.metrics["risky_components"] = [
             {"ref": c.ref, "value": c.value,
-             "state": supply.get(c.lcsc or c.ref)} for c in risky]
+             "state": mapped.get(c.ref)} for c in risky]
 
         if not risky:
             r.note = "无断供/可替代风险器件（需注入供应链数据）"

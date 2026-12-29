@@ -120,6 +120,10 @@ def _build_component(seg, comp_rec, fp_index, diagnostics):
     fp_info = fp_index.get(fp_uuid)
     if fp_info is None:
         mount = "unknown"
+        diagnostics.record(
+            "EPRJ3_UNKNOWN_MOUNT",
+            "缺少封装索引，贴装类型无法判定，记 unknown（不猜 SMT/THT）",
+            context=attrs.get(emodel.K_DESIGNATOR, ""))
     else:
         mount = "tht" if fp_info["has_hole"] else "smt"
 
@@ -188,9 +192,31 @@ def _index_version(project, diagnostics) -> str:
 
 
 # ---------------------------------------------------------------- 可制造性几何
+def _aabb_clearances(boxes, window: int = 30, max_samples: int = 400):
+    """同层铜箔/焊盘 AABB 最近间距（mm，近似，确定性抽样）。"""
+    boxes = sorted(boxes, key=lambda b: (b[0], b[1]))
+    samples = []
+    for i, (x1, y1, hw1, hh1, l1) in enumerate(boxes):
+        for j in range(i + 1, min(i + window, len(boxes))):
+            x2, y2, hw2, hh2, l2 = boxes[j]
+            if l1 != l2:
+                continue
+            if x2 - x1 > hw1 + hw2 + 5.0:
+                break
+            dx = max(0.0, abs(x1 - x2) - (hw1 + hw2))
+            dy = max(0.0, abs(y1 - y2) - (hh1 + hh2))
+            samples.append(round(math.hypot(dx, dy), 4))
+            if len(samples) >= max_samples:
+                return samples
+        if len(samples) >= max_samples:
+            break
+    return samples
+
+
 def _extract_manufacturing(pcb_sources, diagnostics):
-    """从 LINE/VIA/PAD 真实图元提取线宽/孔径/环宽（mil -> mm）。"""
+    """从 LINE/VIA/PAD 真实图元提取线宽/孔径/环宽/近似间距（mil -> mm）。"""
     builder = ManufacturingFeaturesBuilder()
+    pad_boxes = []
     for src in pcb_sources:
         for seg in src.segments:
             if seg.deleted:
@@ -211,21 +237,35 @@ def _extract_manufacturing(pcb_sources, diagnostics):
                                 builder.annular_from_pad(
                                     eprj3.mil_to_mm(via),
                                     eprj3.mil_to_mm(hole)))
-                    elif rec.type == "PAD" and p.get("hole"):
-                        hole_w = float(p["hole"].get("width", 0.0))
-                        builder.add_hole(eprj3.mil_to_mm(hole_w))
-                        pad_w = float(p.get("defaultPad", {}).get("width", 0.0))
-                        if pad_w > hole_w:
-                            builder.add_annular_ring(
-                                builder.annular_from_pad(
-                                    eprj3.mil_to_mm(pad_w),
-                                    eprj3.mil_to_mm(hole_w)))
+                    elif rec.type == "PAD":
+                        dp = p.get("defaultPad") or {}
+                        pad_w = float(dp.get("width", 0.0))
+                        pad_h = float(dp.get("height", pad_w))
+                        cx = float(p.get("centerX", 0.0))
+                        cy = float(p.get("centerY", 0.0))
+                        layer = p.get("layerId", 0)
+                        if pad_w > 0 and pad_h > 0:
+                            pad_boxes.append((
+                                eprj3.mil_to_mm(cx), eprj3.mil_to_mm(cy),
+                                eprj3.mil_to_mm(pad_w) / 2.0,
+                                eprj3.mil_to_mm(pad_h) / 2.0, layer))
+                        if p.get("hole"):
+                            hole_w = float(p["hole"].get("width", 0.0))
+                            builder.add_hole(eprj3.mil_to_mm(hole_w))
+                            if pad_w > hole_w:
+                                builder.add_annular_ring(
+                                    builder.annular_from_pad(
+                                        eprj3.mil_to_mm(pad_w),
+                                        eprj3.mil_to_mm(hole_w)))
                 except (TypeError, ValueError, KeyError) as exc:
                     diagnostics.record(
                         "EPRJ3_BAD_DFM_GEOMETRY",
                         f"可制造性图元无法解析: {exc}",
                         source=src.path, line_no=rec.line_no,
                         context=rec.id)
+    # D14：同层铜箔/焊盘 AABB 最近间距（近似，确定性抽样）
+    for gap in _aabb_clearances(pad_boxes):
+        builder.add_clearance(gap)
     return builder.build()
 
 

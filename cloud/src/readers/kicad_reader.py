@@ -87,7 +87,8 @@ def _count_cu_layers(root):
                if isinstance(c, list) and len(c) > 1 and '.Cu' in str(c[1]))
 
 
-def _mount_type(fp):
+def _mount_type(fp, diagnostics=None, ref=''):
+    """D29：属性无法判定时记 unknown 与诊断，不再一律猜 THT。"""
     attr = get(fp, 'attr')
     if attr and len(attr) > 1:
         a = str(attr[1]).lower()
@@ -95,10 +96,14 @@ def _mount_type(fp):
             return 'smt'
         if 'through' in a:
             return 'tht'
-    return 'tht'   # 无 attr 标记的老设计按通孔处理
+    if diagnostics is not None:
+        diagnostics.record('KICAD_UNKNOWN_MOUNT',
+                           '封装属性无法判定 smd/through，标为 unknown（不猜 THT）',
+                           context=ref)
+    return 'unknown'
 
 
-def _component(fp):
+def _component(fp, diagnostics=None):
     at = get(fp, 'at')
     fx, fy, frot = (float(at[1]), float(at[2]),
                     float(at[3]) if at and len(at) > 3 else 0.0) if at else (0, 0, 0)
@@ -130,7 +135,7 @@ def _component(fp):
                         y=round(fy + ay, 3), net=netname))
 
     return Component(ref=ref, value=val, footprint=footprint_name,
-                     lcsc=lcsc, mount=_mount_type(fp),
+                     lcsc=lcsc, mount=_mount_type(fp, diagnostics, ref),
                      x=fx, y=fy, pads=pads)
 
 
@@ -144,19 +149,46 @@ def _as_float(node, index, diagnostics, ctx):
         return None
 
 
-def _walk_clearance(node, builder, diagnostics):
-    """递归收集数值型 (clearance X) 设计规则。"""
+def _walk_clearance(node, design_rules, diagnostics):
+    """D15：递归收集数值型 (clearance X) 设计规则，单独存放不与实测混算。"""
     if isinstance(node, list):
         if node and node[0] == 'clearance' and len(node) > 1:
             val = _as_float(node, 1, diagnostics, 'clearance')
             if val is not None:
-                builder.add_clearance(val)
+                design_rules.append(val)
         for child in node:
-            _walk_clearance(child, builder, diagnostics)
+            _walk_clearance(child, design_rules, diagnostics)
+
+
+def _measured_pad_clearances(pad_boxes, max_samples: int = 400,
+                             window: int = 30):
+    """D15：按焊盘 AABB 计算同层不同网络最近间距（近似，确定性抽样）。"""
+    boxes = sorted(pad_boxes, key=lambda b: (b[0], b[1]))
+    out = []
+    for i, (x1, y1, hw1, hh1, net1, lay1) in enumerate(boxes):
+        for j in range(i + 1, min(i + window, len(boxes))):
+            x2, y2, hw2, hh2, net2, lay2 = boxes[j]
+            if net1 and net1 == net2:
+                continue
+            if lay1 != lay2:
+                continue
+            if x2 - x1 > hw1 + hw2 + 5.0:
+                break
+            dx = max(0.0, abs(x1 - x2) - (hw1 + hw2))
+            dy = max(0.0, abs(y1 - y2) - (hh1 + hh2))
+            gap = round(math.hypot(dx, dy), 4)
+            out.append(gap)
+            if len(out) >= max_samples:
+                return out
+    return out
 
 
 def _extract_manufacturing(root, diagnostics):
+    """返回 (ManufacturingFeatures, 逐网络最小线宽)；含 D4/D15 实测几何。"""
     builder = ManufacturingFeaturesBuilder()
+    design_rules = []
+    net_widths = {}
+    pad_boxes = []
     for node in root:
         if not (isinstance(node, list) and node):
             continue
@@ -167,6 +199,12 @@ def _extract_manufacturing(root, diagnostics):
                 val = _as_float(w, 1, diagnostics, head)
                 if val is not None:
                     builder.add_trace_width(val)
+                    if head == 'segment':
+                        net_n = get(node, 'net')
+                        if net_n and len(net_n) > 1:
+                            name = unq(net_n[1])
+                            if name:
+                                net_widths[name] = min(net_widths.get(name, val), val)
         elif head == 'via':
             size_n = get(node, 'size')
             drill_n = get(node, 'drill')
@@ -183,8 +221,20 @@ def _extract_manufacturing(root, diagnostics):
             for pd in node:
                 if not (isinstance(pd, list) and pd and pd[0] == 'pad'):
                     continue
-                drill_n = get(pd, 'drill')
+                pat = get(pd, 'at')
                 size_n = get(pd, 'size')
+                lay_n = get(pd, 'layers')
+                net_n = get(pd, 'net')
+                px, py = (float(pat[1]), float(pat[2])) if pat and len(pat) > 2 else (0.0, 0.0)
+                if size_n and len(size_n) > 2:
+                    try:
+                        sx, sy = float(size_n[1]), float(size_n[2])
+                        pad_boxes.append((px, py, sx / 2.0, sy / 2.0,
+                                          unq(net_n[1]) if net_n and len(net_n) > 1 else '',
+                                          tuple(unq(x) for x in lay_n[1:]) if lay_n else ('F.Cu',)))
+                    except (TypeError, ValueError):
+                        pass
+                drill_n = get(pd, 'drill')
                 if drill_n and len(drill_n) > 1:
                     d = _as_float(drill_n, 1, diagnostics, 'pad drill')
                     if d is not None:
@@ -194,8 +244,12 @@ def _extract_manufacturing(root, diagnostics):
                             if s is not None and s > d:
                                 builder.add_annular_ring(
                                     builder.annular_from_pad(s, d))
-    _walk_clearance(root, builder, diagnostics)
-    return builder.build()
+    _walk_clearance(root, design_rules, diagnostics)
+    for gap in _measured_pad_clearances(pad_boxes):
+        builder.add_clearance(gap)
+    feat = builder.build()
+    feat.design_rule_clearances_mm = sorted(set(round(v, 6) for v in design_rules))
+    return feat, net_widths
 
 
 def read(path, diagnostics=None) -> BoardIR:
@@ -207,26 +261,33 @@ def read(path, diagnostics=None) -> BoardIR:
     version = str(ver[1]) if ver and len(ver) > 1 else ''
     name = os.path.splitext(os.path.basename(path))[0]
 
+    feat, net_widths = _extract_manufacturing(root, diagnostics)
     ir = BoardIR(
         project=ProjectInfo(name=name, format='kicad', version=version),
         stackup=Stackup(layers=_count_cu_layers(root)),
         documents=Documents(),
         board=BoardOutline(),
-        manufacturing=_extract_manufacturing(root, diagnostics),
+        manufacturing=feat,
     )
 
     for fp in root:
         if isinstance(fp, list) and fp and fp[0] == 'footprint':
-            ir.components.append(_component(fp))
+            ir.components.append(_component(fp, diagnostics))
 
-    # 汇总网络及成员
+    # 汇总网络及成员 + D4 逐网络最小线宽
     net_map = {}
     for comp in ir.components:
         for pad in comp.pads:
             if not pad.net:
                 continue
             net_map.setdefault(pad.net, []).append(f'{comp.ref}.{pad.num}')
-    ir.nets = [Net(name=n, members=sorted(m)) for n, m in sorted(net_map.items())]
+    ir.nets = [Net(name=n, members=sorted(m),
+                   min_width_mm=net_widths.get(n, 0.0))
+               for n, m in sorted(net_map.items())]
+    for comp in ir.components:
+        ws = [net_widths.get(pad.net, 0.0) for pad in comp.pads
+              if pad.net and net_widths.get(pad.net, 0.0) > 0]
+        comp.min_width_mm = min(ws) if ws else 0.0
 
     # 诊断实例挂在 IR 上（非 dataclass 字段，不进 to_dict），可被上层取用
     ir.diagnostics = diagnostics

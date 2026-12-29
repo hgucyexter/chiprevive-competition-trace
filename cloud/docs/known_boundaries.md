@@ -40,3 +40,9 @@
 - **现象**：本机已注入真实 `LLM_API_KEY` 与 `LCSC_MCP_TOKEN` 后，直接执行 `tests/run_all.py` 会失败：`run_tests.py` 有用例触达真实 DeepSeek 接口（实测返回 HTTP 500 `internal_error`），`test_lcsc_contract.py` 的 C14「无 token available=False」因真实 token 存在而失败（13/14）。这不是代码回归，而是离线桩与真实凭证环境冲突。
 - **触发条件**：运行离线测试套件时 User/Process 环境变量中存在 `LLM_API_KEY`（或 `LLM_BASE_URL`/`LLM_MODEL`）或 `LCSC_MCP_TOKEN`/`LCSC_MCP_REFRESH_TOKEN`。
 - **当前处理方式**：离线验收统一在子进程清除上述凭证后执行（`env -u LLM_API_KEY -u LLM_BASE_URL -u LLM_MODEL -u LCSC_MCP_TOKEN -u LCSC_MCP_REFRESH_TOKEN PYTHONDONTWRITEBYTECODE=1 python tests/run_all.py`），实测 9 套件 143/143 全绿、连续两次输出逐字节一致；不改用户环境变量、不修改 C14 桩以掩盖冲突。建议云端评估是否为 C14 增加环境变量显式隔离。
+
+## 边界 7：无料号工程 S 维诚实不可评（v1.2 D6 口径修正）
+
+- **现象**：v1.1 `build_supply_map` 以 `comp.lcsc or comp.value or comp.ref` 作查询键，对 `pic_programmer.kicad_pcb`（63 器件、0 个 LCSC 编号）用 `10uF`/`7805` 等器件值模糊搜索并把首条现货判为 `instock`，得到 62/63 映射与虚高 S 分。v1.2 按 D6 收紧为只认真实料号（`lcsc`/`mpn`），`pic` 返回空映射、63 条 `UNRESOLVED_NO_PARTNO` 诊断，S 明细写「63 器件无料号，S 不可评」。
+- **触发条件**：工程器件未携带立创商城编号或明确 MPN。
+- **当前处理方式**：禁止用器件值查料，不把别人家的同值商品判成本工程现货；这是修 bug 不是能力退步，v1.1 报告中基于器件值模糊查料的 S 分与 RI 数字自 v1.2 起失效。需要真实 S 分时，须在工程中补全真实立创编号，或由调用方按 `ref` 键显式注入已核对的 supply 映射（D1 统一访问器支持两种键形态）。

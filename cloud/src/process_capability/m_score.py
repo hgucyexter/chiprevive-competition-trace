@@ -66,12 +66,14 @@ def score_manufacturing(ir: BoardIR,
     for _key, pts, values, threshold, label in categories:
         earned = _earned(pts, values, threshold, label, details)
         if earned < 0:
-            details.append(f'{label}：工程无该类图元，不参与计分')
+            details.append(f'{label}：未评估（无该类图元），记 0 分')
             continue
         earned_total += earned
         points_total += pts
 
-    # 仅对实际出现的规则类别归一化，保持满分 25 的口径
-    score = round(25 * earned_total / points_total, 1) if points_total else 0.0
+    # D13：固定分母 25，缺失类别记 0 并披露覆盖率，杜绝"缺类归一化"白拿满分
+    score = round(earned_total, 1)
+    coverage = round(points_total / 25.0, 2)
     details.insert(0, f'工艺 profile：{profile.name}（{profile.version}）')
+    details.insert(1, f'coverage={coverage}（已评类别分值和 {points_total:g}/25）')
     return SubScore('M', score, 25, details)

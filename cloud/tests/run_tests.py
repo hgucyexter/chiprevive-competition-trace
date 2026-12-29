@@ -55,8 +55,8 @@ def t2_doc_refinement():
     start = evaluate(ir).ri
     res = RepairEngine().refine(ir)
     gain = res.final_ri - res.start_ri
-    check('T2 文档补全提分（>0 且 D 满分）',
-          gain > 0 and ir.documents.readme and res.final_ri == 61,
+    check('T2 文档补全提分（>0 且 D 满分25，D3口径）',
+          gain > 0 and ir.documents.readme and res.final_ri == 63,
           f'{start}->{res.final_ri}')
 
 

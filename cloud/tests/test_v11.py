@@ -89,8 +89,8 @@ def test_v3_existing_fields_unchanged():
     r = orchestrator.run_pipeline(DEMO)
     keys = {'project', 'initial', 'generated_documents', 'refinement', 'final'}
     check('V3 既有报告字段不删不改',
-          keys.issubset(r.keys()) and r['initial']['ri'] == 40.0
-          and r['final']['ri'] == 63.0,
+          keys.issubset(r.keys()) and r['initial']['ri'] == 33.0
+          and r['final']['ri'] == 58.0,
           f"RI {r['initial']['ri']}->{r['final']['ri']}")
 
 
@@ -99,7 +99,7 @@ def test_v4_auto_supply_with_stub():
     r = orchestrator.run_auto_supply_pipeline(DEMO, supply_client=stub)
     s_details = r['initial']['sub']['S']['details']
     check('V4 自动查料桩结果体现在 S 维',
-          stub.calls == 1 and r['initial']['ri'] > 40.0
+          stub.calls == 1 and r['initial']['ri'] > 33.0
           and '现货 3' in ' '.join(s_details),
           f"RI={r['initial']['ri']} S={s_details}")
 
@@ -110,7 +110,7 @@ def test_v5_auto_supply_degraded_without_token():
     codes = [e['code'] for e in r['diagnostics']]
     check('V5 无凭证自动查料诚实降级并记诊断',
           stub.calls == 0 and codes == ['LCSC_SUPPLY_UNAVAILABLE']
-          and r['initial']['ri'] == 40.0,
+          and r['initial']['ri'] == 33.0,
           f"codes={codes} RI={r['initial']['ri']}")
 
 
@@ -127,7 +127,7 @@ def test_v6_auto_supply_partial_failure_diagnostic():
 def test_v7_manual_supply_semantics_unchanged():
     r = orchestrator.run_pipeline(DEMO)
     check('V7 supply=None 手动注入语义不变',
-          r['diagnostics'] == [] and r['initial']['ri'] == 40.0,
+          r['diagnostics'] == [] and r['initial']['ri'] == 33.0,
           f"RI={r['initial']['ri']} diagnostics={len(r['diagnostics'])}")
 
 
@@ -150,7 +150,7 @@ def test_v8_cli_auto_supply_end_to_end():
         check('V8 CLI --auto-supply 单命令降级路径',
               ok and '降级' in p.stdout
               and codes == ['LCSC_SUPPLY_UNAVAILABLE']
-              and data.get('initial', {}).get('ri') == 40.0,
+              and data.get('initial', {}).get('ri') == 33.0,
               f"exit={p.returncode} codes={codes}")
     finally:
         if os.path.exists(out):

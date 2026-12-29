@@ -37,7 +37,8 @@ def run_pipeline(path: str, supply: dict = None, diagnostics=None) -> dict:
 
     initial = evaluate(ir, supply=supply)
     docs = DocGenerator().generate(ir)
-    refinement = RepairEngine().refine(ir)
+    # D5：提质与评估同口径（supply 贯通）
+    refinement = RepairEngine(supply=supply).refine(ir, supply=supply)
     final = evaluate(ir, supply=supply)
 
     return {
@@ -65,6 +66,20 @@ def run_auto_supply_pipeline(path: str, supply_client=None) -> dict:
     return run_pipeline(path, supply=supply, diagnostics=ir.diagnostics)
 
 
+def run_multiagent_pipeline(path: str, supply: dict = None,
+                            context: dict = None) -> dict:
+    """D12：多 Agent 生产入口；产出 dag_layers + trace + critic_independent。"""
+    from multiagent.orchestrator import MultiAgentOrchestrator
+    ir = read(path)
+    orch = MultiAgentOrchestrator()
+    result = orch.refine(ir, context=context or {}, supply=supply)
+    result['project'] = ir.project.name
+    result['initial'] = evaluate(ir, supply=supply).to_dict()
+    result['final'] = evaluate(ir, supply=supply).to_dict()
+    result['diagnostics'] = ir.diagnostics.to_list() + orch.diagnostics.to_list()
+    return result
+
+
 def run_wishful_pipeline(path: str, context: dict = None) -> dict:
     ir = read(path)
     summary = run_wishful(ir, context or {})
@@ -82,6 +97,8 @@ def main():
                       help='许愿模式：运行 13 专家 DAG 整链')
     mode.add_argument('--auto-supply', action='store_true',
                       help='自动查料：解析 -> 立创 MCP 查料 -> 流水线（无凭证诚实降级）')
+    mode.add_argument('--multiagent', action='store_true',
+                      help='多 Agent 编排：DAG + 独立 Critic + HITL + Trace')
     ap.add_argument('--current', type=float, default=2.0,
                     help='许愿模式假设的电源电流（A）')
     args = ap.parse_args()
@@ -91,6 +108,8 @@ def main():
             args.project,
             {'current_a': args.current, 'narrow_type': 'foc_drive',
              'specs': {'current_a': args.current}})
+    elif args.multiagent:
+        report = run_multiagent_pipeline(args.project)
     elif args.auto_supply:
         report = run_auto_supply_pipeline(args.project)
     else:

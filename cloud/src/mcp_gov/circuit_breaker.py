@@ -7,8 +7,9 @@
 clock 可注入（默认 time.monotonic），离线测试用假时钟即可确定性复现，
 无需真实 sleep。
 """
+import math
 import time
-from typing import Callable
+from typing import Callable, List
 
 
 class BreakerOpenError(RuntimeError):
@@ -30,6 +31,23 @@ class CircuitBreaker:
         self.state = CLOSED
         self._failures = 0
         self._opened_at = 0.0
+
+    @classmethod
+    def adaptive_from(cls, latencies: List[float], error_rate: float = 0.0,
+                      n: int = None, default_recovery: float = 30.0,
+                      default_threshold: int = 5,
+                      clock: Callable[[], float] = time.monotonic):
+        """D27：由最近 N 次延迟与错误率推导恢复时间与失败阈值；默认值不变。"""
+        vals = sorted(float(x) for x in latencies if x is not None and float(x) > 0)
+        if not vals:
+            return cls(failure_threshold=default_threshold,
+                       recovery_timeout=default_recovery, clock=clock)
+        p95 = vals[min(len(vals) - 1, int(0.95 * len(vals)))]
+        recovery = max(default_recovery, 4.0 * p95)
+        count = n if n is not None else len(vals)
+        threshold = max(3, math.ceil(max(0.0, error_rate) * count)) if count else default_threshold
+        return cls(failure_threshold=threshold, recovery_timeout=recovery,
+                   clock=clock)
 
     def allow(self) -> bool:
         """当前是否允许调用；open 且超时则转 half_open 并放行一次。"""

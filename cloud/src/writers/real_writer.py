@@ -93,10 +93,18 @@ class RealCLIWriter(BoardWriter):
         self.persist_timeout = persist_timeout
         self.consistency_timeout = consistency_timeout
         self.operations: List[str] = []
+        # D21：写后语义校验（可注入 verifier）与失败补偿状态
+        self.verifier = None
+        self.last_good_operations: List[str] = []
+        self.compensation = ""
 
     def apply(self, change):
-        # 未批准一律不写，显式报错，不静默
-        if not getattr(change, 'approved', False):
+        # D26：显式契约校验，缺 approved 字段给明确错误码而非静默拒绝
+        if not hasattr(change, 'approved'):
+            raise RealWriteError(
+                "WRITE_CONTRACT_UNSUPPORTED：变更对象缺少 approved 字段，"
+                "请使用 repair.Change 或带 approved/dimension 的 Proposal")
+        if not change.approved:
             raise RealWriteError(
                 f"变更未获批准，拒绝真实写入："
                 f"{getattr(change, 'action', '')}")
@@ -107,13 +115,23 @@ class RealCLIWriter(BoardWriter):
         if not receipt.get('ok', False):
             raise RealWriteError(
                 f"扩展通道回执失败：{receipt}")
+        # D20：apply 成功语义 = 已提交 + 落盘就绪 + 文档一致
+        if not self.transport.wait_for_persist_ready(self.persist_timeout):
+            change.unconfirmed = '已提交未确认：waitForPersistReady 未就绪'
+            raise RealWriteError(change.unconfirmed)
+        if not self.transport.wait_for_all_docs_consistent(
+                self.consistency_timeout):
+            change.unconfirmed = '已提交未确认：waitForAllDocsConsistent 未一致'
+            raise RealWriteError(change.unconfirmed)
         change.dry_run = False
-        self.operations.append(
-            f"REAL WRITE: {getattr(change, 'dimension', '')} "
-            f"{getattr(change, 'action', '')}")
+        entry = (f"REAL WRITE: {getattr(change, 'dimension', '')} "
+                 f"{getattr(change, 'action', '')}")
+        self.operations.append(entry)
+        self.last_good_operations = list(self.operations)
         return change
 
-    def write_project(self, ir, target: Optional[str] = None) -> WriteResult:
+    def write_project(self, ir, target: Optional[str] = None,
+                      verifier=None) -> WriteResult:
         tgt = target or self.target
         operations = []
         for comp in ir.components:
@@ -134,6 +152,18 @@ class RealCLIWriter(BoardWriter):
             return WriteResult(ok=False, target=tgt, dry_run=False,
                                operations=self.operations,
                                error="waitForAllDocsConsistent 超时")
+
+        # D21：写后不信任布尔字段，用同一 reader 重读做语义 diff
+        check = verifier or self.verifier
+        if check is not None:
+            issues = check(ir, tgt)
+            if issues:
+                self.compensation = '语义不一致：保留 last-good 操作集，需人工介入'
+                return WriteResult(ok=False, target=tgt, dry_run=False,
+                                   operations=self.operations,
+                                   error=f"语义不一致: {'; '.join(map(str, issues))}")
         self.operations.extend(operations)
+        self.last_good_operations = list(self.operations)
+        self.compensation = ''
         return WriteResult(ok=True, target=tgt, dry_run=False,
                            operations=self.operations)

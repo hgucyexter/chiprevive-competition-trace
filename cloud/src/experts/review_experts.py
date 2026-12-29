@@ -241,27 +241,30 @@ class SiPiExpert(Expert):
         r = self._result(status="degraded",
                          note="仅一阶估算，精确场求解需专业 SI/PI 工具")
 
-        # PI：电源网络一阶载流/温升（默认经配置注入，C13/C14）
+        # PI：电源网络一阶载流/温升（D17：优先本板实测网络线宽）
+        from experts.board_experts import resolve_power_width, resolve_power_current
         cu = resolve(context, 'copper_um', DEFAULTS.copper_um)
+        cur, c_assumed, c_ev = resolve_power_current(ir, context)
         for net in ir.nets:
             if is_power_net(net.name) and not is_ground_net(net.name):
-                cur = resolve(context, 'current_a',
-                              DEFAULTS.default_current_a)
-                width = resolve(context, 'power_trace_width_mm',
-                                DEFAULTS.default_trace_width_mm)
+                width, w_assumed, w_ev = resolve_power_width(ir, net.name, context)
+                assumed = w_assumed or c_assumed
                 rise = solver.temperature_rise(cur, width, cu)
+                evidence = f'{w_ev}；{c_ev}'
                 r.metrics[f"{net.name}_温升℃"] = round(rise, 1)
+                r.metrics[f"{net.name}_assumed"] = assumed
                 if rise > 20:
                     r.findings.append(Finding(
-                        "warning", "SIPI-01",
-                        f"电源网络 {net.name} 一阶温升 {rise:.0f}℃ 偏高",
-                        f"按 {cur}A / {width}mm 估算"))
+                        "info" if assumed else "warning", "SIPI-01",
+                        f"电源网络 {net.name} 一阶温升 {rise:.0f}℃ 偏高"
+                        + ('（情景假设，非实测结论）' if assumed else ''),
+                        evidence + f'；按 {cur}A / {width}mm 估算'))
                     need = solver.required_width(cur, cu,
                                                  DEFAULTS.temp_rise_c)
                     r.proposals.append(Proposal(
                         "加宽电源走线/铺铜", net.name,
                         f"满足温升{DEFAULTS.temp_rise_c:g}℃需约 "
-                        f"{need:.2f}mm", 0.7))
+                        f"{need:.2f}mm（依据 {evidence}）", 0.7))
 
         # SI：高速/差分网络识别
         hs = [n.name for n in ir.nets

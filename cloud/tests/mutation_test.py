@@ -59,8 +59,8 @@ MUTATIONS = [
      "tests/test_multiagent.py"),
     ("M9 真实写入跳过审批",
      "src/writers/real_writer.py",
-     "if not getattr(change, 'approved', False):",
-     "if False and not getattr(change, 'approved', False):",
+     "if not change.approved:",
+     "if False and not change.approved:",
      "tests/test_real_writer.py"),
     ("M10 线宽公式被常量化",
      "src/solver.py",
@@ -77,6 +77,9 @@ def main():
                     ignore=shutil.ignore_patterns("__pycache__", ".git"))
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1",
                PYTHONPATH=os.path.join(base, "src"))
+    for k in ('LLM_API_KEY', 'LLM_BASE_URL', 'LLM_MODEL',
+              'LCSC_MCP_TOKEN', 'LCSC_MCP_REFRESH_TOKEN'):
+        env.pop(k, None)
 
     killed = 0
     try:

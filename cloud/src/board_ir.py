@@ -4,7 +4,7 @@
 下游评估、补全、提质模块只依赖本结构，不关心原始格式。
 """
 from dataclasses import dataclass, field, asdict
-from typing import List
+from typing import Dict, List
 
 
 @dataclass
@@ -21,9 +21,11 @@ class Component:
     value: str = ""
     footprint: str = ""          # 库封装路径，如 Capacitor_SMD:C_0603
     lcsc: str = ""               # 立创商城编号
+    mpn: str = ""                # 显式厂商料号（可选）
     mount: str = "unknown"       # smt | tht | unknown
     x: float = 0.0
     y: float = 0.0
+    min_width_mm: float = 0.0    # 该器件相关网络实测最小线宽（D4）
     pads: List[Pad] = field(default_factory=list)
 
 
@@ -31,6 +33,7 @@ class Component:
 class Net:
     name: str
     members: List[str] = field(default_factory=list)   # 形如 "U1.3"
+    min_width_mm: float = 0.0    # 该网络实测最小线宽（D4/D17）
 
 
 @dataclass
@@ -46,6 +49,8 @@ class Documents:
     assembly: bool = False
     fab_files: bool = False
     test_doc: bool = False
+    # 文档正文（D2）：键为 readme/bom/assembly/test_note，值为真实生成正文
+    content: Dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -73,6 +78,8 @@ class ManufacturingFeatures:
     hole_diameters_mm: List[float] = field(default_factory=list)
     annular_rings_mm: List[float] = field(default_factory=list)
     clearances_mm: List[float] = field(default_factory=list)
+    # 设计规则声明值（D15）：仅作约束是否设置的辅助证据，不与实测间距混算
+    design_rule_clearances_mm: List[float] = field(default_factory=list)
 
     @property
     def available(self) -> bool:

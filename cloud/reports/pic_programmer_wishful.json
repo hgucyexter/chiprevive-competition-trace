@@ -9,7 +9,7 @@
   ],
   "expert_count": 13,
   "n_critical": 1,
-  "n_warning": 4,
+  "n_warning": 3,
   "results": [
     {
       "expert": "power",
@@ -69,7 +69,10 @@
           "basis": "配套硬件交付，降低上手门槛",
           "confidence": 0.7,
           "requires_human": true,
-          "dry_run": true
+          "dry_run": true,
+          "approved": false,
+          "dimension": "",
+          "key": ""
         }
       ],
       "metrics": {
@@ -107,7 +110,10 @@
           "basis": "功率走线约 0.78mm，满足热/电一阶边界",
           "confidence": 0.6,
           "requires_human": true,
-          "dry_run": true
+          "dry_run": true,
+          "approved": false,
+          "dimension": "",
+          "key": ""
         }
       ],
       "metrics": {
@@ -136,25 +142,30 @@
         {
           "severity": "critical",
           "rule": "SIM-01",
-          "message": "走线载流不足：2.0A 超过容量 1.45A",
-          "evidence": "存在过热/熔断风险"
+          "message": "走线载流不足：2.0A 超过容量 1.12A",
+          "evidence": "实测网络 /pic_sockets/VCC_PIC 线宽 0.35mm；context 显式指定；存在过热/熔断风险"
         }
       ],
       "proposals": [
         {
           "action": "加宽走线至安全裕量",
-          "target": "电源走线",
-          "basis": "需约 0.78mm",
+          "target": "/pic_sockets/VCC_PIC",
+          "basis": "需约 0.78mm（依据 实测网络 /pic_sockets/VCC_PIC 线宽 0.35mm；context 显式指定）",
           "confidence": 0.9,
           "requires_human": true,
-          "dry_run": true
+          "dry_run": true,
+          "approved": false,
+          "dimension": "",
+          "key": ""
         }
       ],
       "metrics": {
-        "trace_width_mm": 0.5,
+        "trace_width_mm": 0.35,
         "current_a": 2.0,
-        "capacity_a": 1.45,
-        "current_margin": -0.28
+        "capacity_a": 1.12,
+        "current_margin": -0.44,
+        "assumed": false,
+        "evidence": "实测网络 /pic_sockets/VCC_PIC 线宽 0.35mm；context 显式指定"
       },
       "status": "degraded",
       "note": "一阶闭式估算，非 SPICE/场仿真"
@@ -170,7 +181,10 @@
           "basis": "2.0A 满足温升10℃需约 0.78mm",
           "confidence": 0.8,
           "requires_human": true,
-          "dry_run": true
+          "dry_run": true,
+          "approved": false,
+          "dimension": "",
+          "key": ""
         }
       ],
       "metrics": {
@@ -201,7 +215,10 @@
           "basis": "介质0.2mm/FR4 下约 0.33mm",
           "confidence": 0.8,
           "requires_human": true,
-          "dry_run": true
+          "dry_run": true,
+          "approved": false,
+          "dimension": "",
+          "key": ""
         },
         {
           "action": "差分对按 100Ω 控制并等长",
@@ -209,7 +226,10 @@
           "basis": "约 0.05mm/线，注意线距",
           "confidence": 0.8,
           "requires_human": true,
-          "dry_run": true
+          "dry_run": true,
+          "approved": false,
+          "dimension": "",
+          "key": ""
         }
       ],
       "metrics": {
@@ -239,7 +259,10 @@
           "basis": "共 10 个连接器需开窗，留装配公差",
           "confidence": 0.7,
           "requires_human": true,
-          "dry_run": true
+          "dry_run": true,
+          "approved": false,
+          "dimension": "",
+          "key": ""
         },
         {
           "action": "高热区外壳开散热孔/槽",
@@ -247,7 +270,10 @@
           "basis": "自然对流散热，兼顾防尘",
           "confidence": 0.6,
           "requires_human": true,
-          "dry_run": true
+          "dry_run": true,
+          "approved": false,
+          "dimension": "",
+          "key": ""
         }
       ],
       "metrics": {
@@ -288,7 +314,10 @@
           "basis": "防止开关/负载瞬态击穿",
           "confidence": 0.6,
           "requires_human": true,
-          "dry_run": true
+          "dry_run": true,
+          "approved": false,
+          "dimension": "",
+          "key": ""
         }
       ],
       "metrics": {
@@ -308,14 +337,8 @@
         {
           "severity": "warning",
           "rule": "SIPI-01",
-          "message": "电源网络 /pic_sockets/VCC_PIC 一阶温升 21℃ 偏高",
-          "evidence": "按 2.0A / 0.5mm 估算"
-        },
-        {
-          "severity": "warning",
-          "rule": "SIPI-01",
-          "message": "电源网络 VCC 一阶温升 21℃ 偏高",
-          "evidence": "按 2.0A / 0.5mm 估算"
+          "message": "电源网络 /pic_sockets/VCC_PIC 一阶温升 38℃ 偏高",
+          "evidence": "实测网络 /pic_sockets/VCC_PIC 线宽 0.35mm；context 显式指定；按 2.0A / 0.35mm 估算"
         },
         {
           "severity": "info",
@@ -346,23 +369,20 @@
         {
           "action": "加宽电源走线/铺铜",
           "target": "/pic_sockets/VCC_PIC",
-          "basis": "满足温升10℃需约 0.78mm",
+          "basis": "满足温升10℃需约 0.78mm（依据 实测网络 /pic_sockets/VCC_PIC 线宽 0.35mm；context 显式指定）",
           "confidence": 0.7,
           "requires_human": true,
-          "dry_run": true
-        },
-        {
-          "action": "加宽电源走线/铺铜",
-          "target": "VCC",
-          "basis": "满足温升10℃需约 0.78mm",
-          "confidence": 0.7,
-          "requires_human": true,
-          "dry_run": true
+          "dry_run": true,
+          "approved": false,
+          "dimension": "",
+          "key": ""
         }
       ],
       "metrics": {
-        "/pic_sockets/VCC_PIC_温升℃": 20.9,
-        "VCC_温升℃": 20.9,
+        "/pic_sockets/VCC_PIC_温升℃": 37.6,
+        "/pic_sockets/VCC_PIC_assumed": false,
+        "VCC_温升℃": 9.6,
+        "VCC_assumed": false,
         "high_speed_nets": [
           "/CLOCK-RB6",
           "/PC-CLOCK-OUT",
@@ -402,7 +422,10 @@
           "basis": "按新供电轨/控制接口/板框重算，整体迁移子电路",
           "confidence": 0.7,
           "requires_human": true,
-          "dry_run": true
+          "dry_run": true,
+          "approved": false,
+          "dimension": "",
+          "key": ""
         }
       ],
       "metrics": {
@@ -776,10 +799,10 @@
         "score": 0,
         "weight": 25,
         "details": [
-          "缺 README/工程说明（-5）",
+          "缺 README/工程说明（-6）",
           "缺 BOM 清单（-6）",
           "缺 制造文件（-5）",
-          "缺 装配说明（-4）",
+          "缺 装配说明（-5）",
           "缺 测试/验收说明（-3）"
         ]
       },
@@ -794,9 +817,10 @@
         "score": 25.0,
         "weight": 25,
         "details": [
-          "工艺 profile：JLCPCB_FR4_1oz_standard（2026-12-28）",
+          "工艺 profile：JLCPCB_FR4_1oz_1-2L（2026-12-28）",
+          "coverage=1.0（已评类别分值和 25/25）",
           "最小线宽：370 处全部满足门槛 0.1mm",
-          "最小间距：2 处全部满足门槛 0.1mm",
+          "最小间距：157 处全部满足门槛 0.1mm",
           "钻孔孔径：251 处全部满足门槛 0.2mm",
           "PTH 环宽：244 处全部满足门槛 0.18mm"
         ]

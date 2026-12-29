@@ -230,7 +230,7 @@ hitl = CallbackHITL(lambda subject: confirm_with_engineer(subject))
 
 ## 7. 验收清单（交付前自检）
 
-- [ ] `tests/run_all.py`：9 套件 143 用例全绿（离线验收须清除 `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` / `LCSC_MCP_TOKEN` / `LCSC_MCP_REFRESH_TOKEN`，见 `docs/known_boundaries.md` 边界 6）
+- [ ] `tests/run_all.py`：10 套件 214 用例全绿（离线验收须清除 `LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` / `LCSC_MCP_TOKEN` / `LCSC_MCP_REFRESH_TOKEN`，见 `docs/known_boundaries.md` 边界 6）
 - [ ] Node `validate-source.js`：全部夹具 ok=true
 - [ ] `mutation_test.py`：10/10 KILLED
 - [ ] 重复运行逐字节一致（确定性，离线 FallbackLLM 模式）

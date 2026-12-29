@@ -173,8 +173,40 @@ class EnclosureExpert(Expert):
 
 
 # ============================================================
-# AI 辅助电路仿真（P2，一阶，非 SPICE）
+# AI 辅助电路仿真（P2，一阶，非 SPICE；D17 用本板实测几何）
 # ============================================================
+def resolve_power_width(ir, net_name: str, context: dict):
+    """D17：实测网络线宽 > context 显式 > 默认情景假设。返回 (width, assumed, evidence)。"""
+    if context.get('power_trace_width_mm') is not None:
+        return float(context['power_trace_width_mm']), False, 'context 显式指定'
+    for net in ir.nets:
+        if net.name == net_name and getattr(net, 'min_width_mm', 0.0) > 0:
+            w = float(net.min_width_mm)
+            return w, False, f'实测网络 {net_name} 线宽 {w:g}mm'
+    first = next((n for n in ir.nets if is_power_net(n.name)
+                  and not is_ground_net(n.name)
+                  and getattr(n, 'min_width_mm', 0.0) > 0), None)
+    if first is not None:
+        w = float(first.min_width_mm)
+        return w, False, f'实测网络 {first.name} 线宽 {w:g}mm'
+    return (float(DEFAULTS.default_trace_width_mm), True,
+            '情景假设：无实测电源网络线宽，按默认 0.5mm')
+
+
+def resolve_power_current(ir, context: dict):
+    """D17：电流来源优先级 context 显式 > 器件耐流推断 > 情景假设。"""
+    if context.get('current_a') is not None:
+        return float(context['current_a']), False, 'context 显式指定'
+    # 从电源网络上的连接器/稳压器件尝试推断耐流
+    for c in ir.components:
+        if c.ref.startswith(('U', 'IC', 'J')):
+            value = str(c.value or '').lower()
+            for token in ('2a', '2.0a', '3a', '3.3a'):
+                if token in value:
+                    return float(token[:-1]), False, f'由 {c.ref}({c.value}) 耐流推断'
+    return float(DEFAULTS.default_current_a), True, '情景假设：电流未知，按 2A'
+
+
 @register
 class SimulationExpert(Expert):
     name = "simulation"
@@ -186,9 +218,12 @@ class SimulationExpert(Expert):
         r = self._result(status="degraded",
                          note="一阶闭式估算，非 SPICE/场仿真")
 
-        width = resolve(context, 'power_trace_width_mm',
-                        DEFAULTS.default_trace_width_mm)
-        cur = resolve(context, 'current_a', DEFAULTS.default_current_a)
+        power_net = next((n.name for n in ir.nets
+                          if is_power_net(n.name) and not is_ground_net(n.name)), '')
+        width, w_assumed, w_ev = resolve_power_width(ir, power_net, context)
+        cur, c_assumed, c_ev = resolve_power_current(ir, context)
+        assumed = w_assumed or c_assumed
+        evidence = f'{w_ev}；{c_ev}'
         copper = resolve(context, 'copper_um', DEFAULTS.copper_um)
         cap = solver.current_capacity(width, copper, DEFAULTS.temp_rise_c)
         margin = (cap - cur) / cur if cur else 0
@@ -196,23 +231,26 @@ class SimulationExpert(Expert):
         r.metrics["current_a"] = cur
         r.metrics["capacity_a"] = round(cap, 2)
         r.metrics["current_margin"] = round(margin, 2)
+        r.metrics["assumed"] = assumed
+        r.metrics["evidence"] = evidence
 
         if margin < 0:
             r.findings.append(Finding(
-                "critical", "SIM-01",
-                f"走线载流不足：{cur}A 超过容量 {cap:.2f}A",
-                "存在过热/熔断风险"))
+                "info" if assumed else "critical", "SIM-01",
+                f"走线载流不足：{cur}A 超过容量 {cap:.2f}A"
+                + ('（情景假设，非实测结论）' if assumed else ''),
+                evidence + ('；默认参数不产出 critical' if assumed else '；存在过热/熔断风险')))
             need = solver.required_width(cur, copper, DEFAULTS.temp_rise_c)
             r.proposals.append(Proposal(
-                "加宽走线至安全裕量", "电源走线",
-                f"需约 {need:.2f}mm", 0.9))
+                "加宽走线至安全裕量", power_net or "电源走线",
+                f"需约 {need:.2f}mm（依据 {evidence}）", 0.9))
         elif margin < 0.3:
             r.findings.append(Finding(
-                "warning", "SIM-02",
+                "info" if assumed else "warning", "SIM-02",
                 f"载流裕量仅 {margin*100:.0f}%，偏紧",
-                "建议留 ≥30% 裕量"))
+                evidence + ('；建议留 ≥30% 裕量' if not assumed else '；情景假设')))
         else:
             r.findings.append(Finding(
                 "info", "SIM-03",
-                f"载流裕量 {margin*100:.0f}%，满足一阶校核", ""))
+                f"载流裕量 {margin*100:.0f}%，满足一阶校核", evidence))
         return r

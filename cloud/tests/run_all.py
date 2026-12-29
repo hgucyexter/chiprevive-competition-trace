@@ -10,6 +10,7 @@
   test_real_writer（M1，10）
   test_lcsc_contract（v1.1 MCP 契约桩 14）
   test_v11（v1.1 自动查料与报告诊断 10）
+  test_v12（v1.2 满级回升 D1–D31 新增 71）
 建议：PYTHONDONTWRITEBYTECODE=1 python3 tests/run_all.py
 """
 import os
@@ -29,6 +30,7 @@ MODULES = [
     ('test_real_writer.py', 10),
     ('test_lcsc_contract.py', 14),
     ('test_v11.py', 10),
+    ('test_v12.py', 71),
 ]
 
 

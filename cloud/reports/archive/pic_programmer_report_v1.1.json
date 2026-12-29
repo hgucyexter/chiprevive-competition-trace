@@ -1,0 +1,180 @@
+{
+  "project": "pic_programmer",
+  "initial": {
+    "ri": 38.0,
+    "grade": "暂不可复刻",
+    "sub": {
+      "D": {
+        "score": 0,
+        "weight": 25,
+        "details": [
+          "缺 README/工程说明（-5）",
+          "缺 BOM 清单（-6）",
+          "缺 制造文件（-5）",
+          "缺 装配说明（-4）",
+          "缺 测试/验收说明（-3）"
+        ]
+      },
+      "S": {
+        "score": 0,
+        "weight": 35,
+        "details": [
+          "供应链数据待接入立创 MCP"
+        ]
+      },
+      "M": {
+        "score": 25.0,
+        "weight": 25,
+        "details": [
+          "工艺 profile：JLCPCB_FR4_1oz_standard（2026-12-28）",
+          "最小线宽：370 处全部满足门槛 0.1mm",
+          "最小间距：2 处全部满足门槛 0.1mm",
+          "钻孔孔径：251 处全部满足门槛 0.2mm",
+          "PTH 环宽：244 处全部满足门槛 0.18mm"
+        ]
+      },
+      "C": {
+        "score": 13,
+        "weight": 15,
+        "details": [
+          "3 层板（+2 门槛）"
+        ]
+      }
+    }
+  },
+  "generated_documents": {
+    "status": "草稿，待人审",
+    "readme": "# pic_programmer（草稿·规则回退）\n\n本工程共 63 个器件（贴片 0 / 通孔 63），3 层板，111 个网络。\n\n主要 IC：U6(PIC_8_PINS), U1(24Cxx), U4(LT1373), U5(PIC_18_PINS), U2(74HC125), U3(7805)\n\n配置 LLM 后将生成完整自然语言说明。",
+    "bom_note": "| 位号 | 器件值 | 封装 | 贴装 | 立创编号 |\n|---|---|---|---|---|\n| C1 | 100µF | Capacitor_THT:CP_Axial_L18.0mm_D6.5mm_P25.00mm_Horizontal | tht |  |\n| C2 | 220uF | Capacitor_THT:CP_Axial_L18.0mm_D6.5mm_P25.00mm_Horizontal | tht |  |\n| P101 | CONN_1 | MountingHole:MountingHole_4.3mm_M4 | tht |  |\n| P102 | CONN_1 | MountingHole:MountingHole_4.3mm_M4 | tht |  |\n| P103 | CONN_1 | MountingHole:MountingHole_4.3mm_M4 | tht |  |\n| P104 | CONN_1 | MountingHole:MountingHole_4.3mm_M4 | tht |  |\n| P105 | CONN_1 | MountingHole:MountingHole_4.3mm_M4 | tht |  |\n| P106 | CONN_1 | MountingHole:MountingHole_4.3mm_M4 | tht |  |\n| P3 | SUPP40 | footprints:40tex-Ell600 | tht |  |\n| U6 | PIC_8_PINS | Package_DIP:DIP-8_W7.62mm_Socket_LongPads | tht |  |\n| U1 | 24Cxx | Package_DIP:DIP-8_W7.62mm_Socket_LongPads | tht |  |\n| U4 | LT1373 | Package_DIP:DIP-8_W7.62mm_LongPads | tht |  |\n| P2 | SUPP28 | Package_DIP:DIP-28_W7.62mm_Socket_LongPads | tht |  |\n| U5 | PIC_18_PINS | Package_DIP:DIP-18_W7.62mm_Socket_LongPads | tht |  |\n| U2 | 74HC125 | Package_DIP:DIP-14_W7.62mm_LongPads | tht |  |\n| D2 | BAT43 | Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal | tht |  |\n| D3 | BAT43 | Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal | tht |  |\n| D4 | BAT43 | Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal | tht |  |\n| D5 | BAT43 | Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal | tht |  |\n| D11 | BAT43 | Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal | tht |  |\n| D7 | BAT43 | Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal | tht |  |\n| D6 | BAT43 | Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal | tht |  |\n| J1 | DB9-FEMAL | Connector_Dsub:DSUB-9_Socket_Horizontal_P2.77x2.84mm_EdgePinOffset7.70mm_Housed_MountingHolesOffset9.12mm | tht |  |\n| Q3 | BC307 | footprints:TO-92 | tht |  |\n| Q2 | BC307 | footprints:TO-92 | tht |  |\n| Q1 | BC237 | footprints:TO-92 | tht |  |\n| R18 | 220 | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht |  |\n| R10 | 5,1K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht |  |\n| R9 | 2.2K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht |  |\n| R1 | 10K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht |  |\n| R2 | 10K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht |  |\n| R3 | 10K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht |  |\n| R4 | 10K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht |  |\n| R5 | 10K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht |  |\n| R7 | 10K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht |  |\n| R6 | 10K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht |  |\n| R21 | 470 | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht |  |\n| R20 | 2.2K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht |  |\n| R19 | 2.2K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht |  |\n| R17 | 22K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht |  |\n| R16 | 62K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht |  |\n| R15 | 6.2K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht |  |\n| R14 | 470 | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht |  |\n| R13 | 470 | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht |  |\n| R8 | 1K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht |  |\n| R12 | 470 | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht |  |\n| D8 | RED-LED | LED_THT:LED_D5.0mm | tht |  |\n| D9 | GREEN-LED | LED_THT:LED_D5.0mm | tht |  |\n| D12 | YELLOW-LED | LED_THT:LED_D5.0mm | tht |  |\n| C4 | 0 | Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm | tht |  |\n| C5 | 10nF | Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm | tht |  |\n| C7 | 100nF | Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm | tht |  |\n| C9 | 220nF | Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm | tht |  |\n| C6 | 100nF | Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm | tht |  |\n| D10 | SCHOTTKY | Diode_THT:D_DO-35_SOD27_P12.70mm_Horizontal | tht |  |\n| RV1 | 1K | footprints:RV2X4 | tht |  |\n| P1 | CONN_2 | TerminalBlock_Altech:Altech_AK300_1x02_P5.00mm_45-Degree | tht |  |\n| U3 | 7805 | Package_TO_SOT_THT:TO-220-3_Horizontal_TabDown | tht |  |\n| R11 | 22K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht |  |\n| C3 | 22uF/25V | Capacitor_THT:C_Axial_L12.0mm_D6.5mm_P20.00mm_Horizontal | tht |  |\n| L1 | 22uH | Inductor_THT:L_Radial_D7.8mm_P5.00mm_Fastron_07HCP | tht |  |\n| D1 | 1N4004 | Diode_THT:D_DO-35_SOD27_P12.70mm_Horizontal | tht |  |\n| JP1 | JUMPER | Jumper:SolderJumper-2_P1.3mm_Open_TrianglePad1.0x1.5mm | tht |  |",
+    "assembly": "## 装配步骤（草稿）\n1. 核对 BOM 与来料\n2. 先焊接低矮/贴片器件，再焊接通孔器件\n3. 共 63 个器件，按位号逐位核对\n4. 焊接后目检连锡、虚焊",
+    "test_note": "## 测试说明（草稿）\n1. 上电前测电源对地电阻，确认无短路\n2. 限流上电，测各电源电压\n3. 按功能逐项验收"
+  },
+  "refinement": {
+    "start_ri": 38.0,
+    "final_ri": 61.0,
+    "gain": 23.0,
+    "converged": true,
+    "rounds": [
+      {
+        "round": 1,
+        "before": 38.0,
+        "after": 61.0,
+        "rolled_back": false,
+        "changes": [
+          {
+            "dim": "D",
+            "action": "逆向补全README",
+            "risk": "低",
+            "dry_run": false
+          },
+          {
+            "dim": "D",
+            "action": "逆向补全BOM",
+            "risk": "低",
+            "dry_run": false
+          },
+          {
+            "dim": "D",
+            "action": "逆向补全制造文件",
+            "risk": "低",
+            "dry_run": false
+          },
+          {
+            "dim": "D",
+            "action": "逆向补全装配说明",
+            "risk": "低",
+            "dry_run": false
+          },
+          {
+            "dim": "D",
+            "action": "逆向补全测试说明",
+            "risk": "低",
+            "dry_run": false
+          },
+          {
+            "dim": "S",
+            "action": "供应链/电路修复待本地LLM+CLI",
+            "risk": "高",
+            "dry_run": true
+          }
+        ]
+      },
+      {
+        "round": 2,
+        "before": 61.0,
+        "after": 61.0,
+        "rolled_back": false,
+        "changes": [
+          {
+            "dim": "S",
+            "action": "供应链/电路修复待本地LLM+CLI",
+            "risk": "高",
+            "dry_run": true
+          }
+        ]
+      }
+    ],
+    "pending_writer": [
+      {
+        "dim": "S",
+        "action": "供应链/电路修复待本地LLM+CLI"
+      },
+      {
+        "dim": "S",
+        "action": "供应链/电路修复待本地LLM+CLI"
+      }
+    ]
+  },
+  "final": {
+    "ri": 61.0,
+    "grade": "需补全/替代",
+    "sub": {
+      "D": {
+        "score": 23,
+        "weight": 25,
+        "details": []
+      },
+      "S": {
+        "score": 0,
+        "weight": 35,
+        "details": [
+          "供应链数据待接入立创 MCP"
+        ]
+      },
+      "M": {
+        "score": 25.0,
+        "weight": 25,
+        "details": [
+          "工艺 profile：JLCPCB_FR4_1oz_standard（2026-12-28）",
+          "最小线宽：370 处全部满足门槛 0.1mm",
+          "最小间距：2 处全部满足门槛 0.1mm",
+          "钻孔孔径：251 处全部满足门槛 0.2mm",
+          "PTH 环宽：244 处全部满足门槛 0.18mm"
+        ]
+      },
+      "C": {
+        "score": 13,
+        "weight": 15,
+        "details": [
+          "3 层板（+2 门槛）"
+        ]
+      }
+    }
+  },
+  "diagnostics": [
+    {
+      "code": "KICAD_BAD_NUMBER",
+      "message": "数值无法解析: ['clearance', 'outline']",
+      "source": "",
+      "line_no": 0,
+      "context": "clearance"
+    },
+    {
+      "code": "KICAD_BAD_NUMBER",
+      "message": "数值无法解析: ['clearance', 'outline']",
+      "source": "",
+      "line_no": 0,
+      "context": "clearance"
+    }
+  ]
+}

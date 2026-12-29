@@ -18,7 +18,7 @@ class _FakeModel:
         self.label = label
 
     def chat(self, messages):
-        return "ok"
+        return '{"verdict":"approve","issues":[],"evidence":["结构化复核"]}'
 
 
 def main():
@@ -128,8 +128,9 @@ def main():
     ir2 = BoardIR(documents=Documents())
     out = o.refine(ir2, max_rounds=2, target_ri=99)
     assert 'dag_layers' in out and 'trace' in out
-    assert out['start_ri'] == out['final_ri']
-    n += 1; print("PASS - A12 编排器端到端产出 trace/DAG")
+    assert out['final_ri'] >= out['start_ri']
+    assert any(s['before'] != 0 or s['after'] != 0 for s in out['trace'])
+    n += 1; print("PASS - A12 编排器端到端产出 trace/DAG（D12/D31口径）")
 
     # 真实回滚在编排中可触发（构造降分场景）
     class _BadOrch(MultiAgentOrchestrator):

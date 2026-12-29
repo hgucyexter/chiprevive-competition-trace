@@ -33,12 +33,12 @@ class RIResult:
         }
 
 
-# ---------- D 文档完整度（0–25）----------
+# ---------- D 文档完整度（0–25，D3 补足 2 分使上限回到 25）----------
 DOC_ITEMS = [
-    ('readme', 'README/工程说明', 5),
+    ('readme', 'README/工程说明', 6),
     ('bom', 'BOM 清单', 6),
     ('fab_files', '制造文件', 5),
-    ('assembly', '装配说明', 4),
+    ('assembly', '装配说明', 5),
     ('test_doc', '测试/验收说明', 3),
 ]
 
@@ -53,7 +53,54 @@ def score_documents(ir: BoardIR) -> SubScore:
     return SubScore('D', s, 25, details)
 
 
-# ---------- S 供应链可获得率（0–35）----------
+# ---------- S 供应链可获得率（0–35，D1 统一键契约）----------
+def supply_by_ref(ir: BoardIR, supply: Optional[Dict[str, str]],
+                  diagnostics=None) -> Dict[str, str]:
+    """统一供应链访问器：生产者可写 ref 或 lcsc 键，消费者一律经本函数取状态。
+
+    优先级：器件显式料号（lcsc / mpn）> ref；无料号且无匹配键记 unknown。
+    重复的 lcsc 键与缺失 ref 显式记诊断，不静默覆盖。
+    """
+    if not supply:
+        return {c.ref: 'unknown' for c in ir.components}
+    seen_lcsc = {}
+    for c in ir.components:
+        code = getattr(c, 'lcsc', '')
+        if code and diagnostics is not None:
+            if code in seen_lcsc and seen_lcsc[code] != c.ref:
+                diagnostics.record('LCSC_DUPLICATE_KEY',
+                                   f'同一立创编号被多个器件引用: {code}',
+                                   context=f'{seen_lcsc[code]}/{c.ref}')
+            seen_lcsc[code] = c.ref
+    out = {}
+    for c in ir.components:
+        if not c.ref and diagnostics is not None:
+            diagnostics.record('SUPPLY_MISSING_REF',
+                               '器件缺少位号，无法建立供应链映射',
+                               context=c.lcsc or c.value)
+        status = 'unknown'
+        for key in (c.lcsc, c.mpn, c.ref):
+            if key and key in supply:
+                status = supply[key]
+                break
+        out[c.ref] = status
+    return out
+
+
+def supply_stats(ir: BoardIR, supply: Optional[Dict[str, str]],
+                 diagnostics=None) -> dict:
+    """按统一访问器统计 S 维三档 + unknown + 无料号数量。"""
+    mapped = supply_by_ref(ir, supply, diagnostics)
+    stats = {'instock': 0, 'alt': 0, 'eol': 0, 'unknown': 0,
+             'no_partno': 0, 'total': len(ir.components), 'map': mapped}
+    for c in ir.components:
+        if not (c.lcsc or c.mpn):
+            stats['no_partno'] += 1
+        st = mapped.get(c.ref, 'unknown')
+        stats[st if st in ('instock', 'alt', 'eol') else 'unknown'] += 1
+    return stats
+
+
 def score_supply(ir: BoardIR,
                  supply: Optional[Dict[str, str]] = None) -> SubScore:
     """supply: {器件标识(lcsc 或 ref): 'instock' | 'alt' | 'eol'}"""
@@ -64,41 +111,67 @@ def score_supply(ir: BoardIR,
     if total == 0:
         return SubScore('S', 0, 35, ['工程无器件'])
 
-    n_instock = sum(1 for c in ir.components
-                    if supply.get(c.lcsc or c.ref) == 'instock')
-    n_alt = sum(1 for c in ir.components
-                if supply.get(c.lcsc or c.ref) == 'alt')
-    n_eol = sum(1 for c in ir.components
-                if supply.get(c.lcsc or c.ref) == 'eol')
-
+    st = supply_stats(ir, supply)
+    n_instock, n_alt, n_eol, n_unknown = (
+        st['instock'], st['alt'], st['eol'], st['unknown'])
     s = 35 * (n_instock + 0.6 * n_alt) / total
-    details = [f'现货 {n_instock} | 可替代 {n_alt} | 停产无替代 {n_eol}']
+    details = [f'现货 {n_instock} | 可替代 {n_alt} | 停产无替代 {n_eol} | '
+               f'unknown {n_unknown}']
+    if st['no_partno']:
+        details.append(f"无立创料号 {st['no_partno']}（仅作 ref 映射，不可凭器件值查料）")
+        if st['no_partno'] == total and not (n_instock or n_alt or n_eol):
+            details.append(f'{total} 器件无料号，S 不可评')
     if n_eol:
         details.append(f'{n_eol} 个器件停产无替代，构成硬阻断')
     return SubScore('S', round(s, 1), 35, details)
 
 
-# ---------- C 复杂度门槛（0–15，越低越简单）----------
-def score_complexity(ir: BoardIR) -> SubScore:
+# ---------- C 复杂度门槛（0–15，越低越简单；D28 阈值可注入）----------
+@dataclass
+class ComplexityProfile:
+    """复杂度门槛参数（默认档与历史结果逐字节一致）。"""
+    name: str = 'default'
+    n_high: int = 200
+    n_mid: int = 80
+    layers_high: int = 4
+    layers_mid: int = 3
+    smt_ratio: float = 0.7
+    enable_density: bool = False
+    density_vias_per_component: float = 2.0
+
+
+DEFAULT_COMPLEXITY_PROFILE = ComplexityProfile()
+
+
+def score_complexity(ir: BoardIR, profile: Optional[ComplexityProfile] = None) -> SubScore:
+    profile = profile or DEFAULT_COMPLEXITY_PROFILE
     n = len(ir.components)
     penalty, details = 0, []
 
     # 器件数量门槛
-    if n > 200:
-        penalty += 5; details.append('器件数 >200（+5 门槛）')
-    elif n > 80:
-        penalty += 3; details.append('器件数 >80（+3 门槛）')
+    if n > profile.n_high:
+        penalty += 5; details.append(f'器件数 >{profile.n_high}（+5 门槛）')
+    elif n > profile.n_mid:
+        penalty += 3; details.append(f'器件数 >{profile.n_mid}（+3 门槛）')
 
     # 层叠门槛
-    if ir.stackup.layers >= 4:
+    if ir.stackup.layers >= profile.layers_high:
         penalty += 4; details.append(f'{ir.stackup.layers} 层板（+4 门槛）')
-    elif ir.stackup.layers == 3:
+    elif ir.stackup.layers == profile.layers_mid:
         penalty += 2; details.append('3 层板（+2 门槛）')
 
     # 贴装门槛（贴片对新手门槛高于通孔）
     n_smt = sum(1 for c in ir.components if c.mount == 'smt')
-    if n_smt and n_smt / max(n, 1) > 0.7:
+    if n_smt and n_smt / max(n, 1) > profile.smt_ratio:
         penalty += 3; details.append('以贴片为主（+3 门槛）')
+
+    # 可注入密度项（默认档关闭以保持旧结果逐字节一致）
+    if profile.enable_density and n:
+        vias = len(ir.manufacturing.hole_diameters_mm)
+        density = vias / n
+        if density > profile.density_vias_per_component:
+            penalty += 2
+            details.append(f'过孔密度 {density:.2f}/器件 >{profile.density_vias_per_component:g}（+2 门槛）')
 
     return SubScore('C', round(max(15 - penalty, 0), 1), 15,
                     details or ['复杂度门槛低'])
@@ -124,12 +197,13 @@ def _grade(ri: float) -> str:
 
 
 def evaluate(ir: BoardIR,
-             supply: Optional[Dict[str, str]] = None) -> RIResult:
+             supply: Optional[Dict[str, str]] = None,
+             complexity_profile: Optional[ComplexityProfile] = None) -> RIResult:
     sub = {
         'D': score_documents(ir),
         'S': score_supply(ir, supply),
         'M': score_manufacturing(ir),
-        'C': score_complexity(ir),
+        'C': score_complexity(ir, complexity_profile),
     }
     ri = round(sum(v.score for v in sub.values()), 1)
     return RIResult(ri=ri, grade=_grade(ri), sub=sub)

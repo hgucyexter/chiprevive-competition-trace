@@ -19,13 +19,18 @@ class LLMClient:
     is_fallback = False
 
     def __init__(self, base_url: str, api_key: str, model: str,
-                 timeout: int = 60):
+                 timeout: int = 60, role: str = 'strong',
+                 temperature: float = 0.2):
         self.base_url = base_url.rstrip('/')
         self.api_key = api_key
         self.model = model
         self.timeout = timeout
+        self.role = role
+        self.label = f'llm:{role}:{model}'
+        self.default_temperature = temperature
 
-    def chat(self, messages: list, temperature: float = 0.2) -> str:
+    def chat(self, messages: list, temperature: float = None) -> str:
+        temperature = self.default_temperature if temperature is None else temperature
         url = self.base_url + '/chat/completions'
         payload = json.dumps({
             'model': self.model,
@@ -48,6 +53,7 @@ class LLMClient:
 class FallbackLLM:
     """无 key 时的确定性回退：按任务标签返回模板，保证可演示、可测试。"""
     label = 'fallback'
+    role = 'fallback'
     #: 能力标记：显式标明回退（替代类名字符串判定，修复 C3/C4）
     is_fallback = True
 
@@ -63,10 +69,14 @@ class FallbackLLM:
         return '【回退模式】未配置 LLM，请设置 LLM_API_KEY。'
 
 
-def get_llm():
+def get_llm(role: str = None):
+    """按角色构造独立 LLM 实例（D10 红蓝分离）；缺省角色为 strong。"""
     key = os.environ.get('LLM_API_KEY')
     base = os.environ.get('LLM_BASE_URL')
     model = os.environ.get('LLM_MODEL')
     if key and base and model:
-        return LLMClient(base, key, model)
+        r = role or 'strong'
+        # 独立 Critic 角色采用更低温度以稳定复核裁决
+        temp = 0.0 if r == 'independent_critic' else 0.2
+        return LLMClient(base, key, model, role=r, temperature=temp)
     return FallbackLLM()
