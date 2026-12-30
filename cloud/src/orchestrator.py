@@ -21,7 +21,7 @@ from docgen import DocGenerator     # noqa: E402
 from repair import RepairEngine     # noqa: E402
 from experts import run_wishful     # noqa: E402
 from lcsc import LCSCSupply         # noqa: E402
-from partno import (load_partno_map, inject_partno,
+from partno import (load_verified_partno_map, inject_partno,
                     supply_from_verified_map)  # noqa: E402
 
 
@@ -38,9 +38,11 @@ def run_pipeline(path: str, supply: dict = None, diagnostics=None,
             ir.diagnostics.record(event.code, event.message, event.source,
                                   event.line_no, event.context)
 
-    # 003-高2：注入已核对的真实立创编号 sidecar；未列入者保持无料号/unknown
+    # 003-高2 / 004-1：注入已核对的真实立创编号 sidecar + 指挥端显式审批单；
+    # 未列入者保持无料号/unknown
     mapping = (partno_map if partno_map is not None
-               else (load_partno_map(path) if use_sidecar else {}))
+               else (load_verified_partno_map(path, ir.diagnostics)
+                     if use_sidecar else {}))
     injected = inject_partno(ir, mapping, ir.diagnostics)
     if supply is None and mapping:
         supply = supply_from_verified_map(ir, mapping)
@@ -72,8 +74,9 @@ def run_pipeline(path: str, supply: dict = None, diagnostics=None,
 def run_auto_supply_pipeline(path: str, supply_client=None) -> dict:
     """解析 -> 自动查料 -> 流水线；无可用凭证时诚实降级并记入诊断。"""
     ir = read(path)
-    # 003-高2：先注入已核对的真实立创编号，再按真实编号实时查料
-    inject_partno(ir, load_partno_map(path), ir.diagnostics)
+    # 003-高2 / 004-1：先注入已核对的真实立创编号与显式审批，再按真实编号实时查料
+    inject_partno(ir, load_verified_partno_map(path, ir.diagnostics),
+                  ir.diagnostics)
     client = supply_client if supply_client is not None else LCSCSupply(
         diagnostics=ir.diagnostics)
     if not client.available():

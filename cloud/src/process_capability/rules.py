@@ -128,6 +128,41 @@ def available_profiles(path=None):
     return _BUILTIN_PROFILES
 
 
+def default_profile(path=None) -> ProcessProfile:
+    """运行时默认只读基线：快照存在时取同名 profile，否则回退内置常量。"""
+    snap = load_snapshot(path)
+    if snap.get('profiles'):
+        for item in snap['profiles']:
+            if item.get('name') == DEFAULT_PROFILE.name:
+                try:
+                    return ProcessProfile(
+                        name=item['name'],
+                        min_trace_width_mm=float(item['min_trace_width_mm']),
+                        min_trace_spacing_mm=float(item['min_trace_spacing_mm']),
+                        min_drill_diameter_mm=float(item['min_drill_diameter_mm']),
+                        min_annular_ring_mm=float(item['min_annular_ring_mm']),
+                        source=item.get('source', SOURCE_URL),
+                        version=item.get('version', ''),
+                        fetched_at=item.get('fetched_at', ''),
+                    )
+                except (KeyError, TypeError, ValueError):
+                    break
+    return DEFAULT_PROFILE
+
+
+def snapshot_info(path=None) -> dict:
+    """返回只读快照元信息（source/version/sha256）；无快照时标记 builtin。"""
+    snap = load_snapshot(path)
+    if not snap:
+        return {'source': 'builtin', 'version': DATA_VERSION, 'sha256': ''}
+    return {'source': snap.get('source', SOURCE_URL),
+            'version': snap.get('version', ''),
+            'fetched_at': snap.get('fetched_at', ''),
+            'sha256': snap.get('sha256', ''),
+            'source_excerpt': snap.get('source_excerpt', ''),
+            'update_policy': snap.get('update_policy', '')}
+
+
 def select_profile(layers: int, copper_weight: str = "",
                    profiles=None) -> ProcessProfile:
     """按层数/铜厚选档：3 层及以上选 4+ 层档，2 oz 选加厚铜档。"""

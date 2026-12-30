@@ -1,7 +1,7 @@
 {
   "sample": "pic_programmer.kicad_pcb",
-  "mapped_count": 38,
-  "unresolved_count": 25,
+  "mapped_count": 39,
+  "unresolved_count": 24,
   "evidence": {
     "C1": {
       "value": "100µF",
@@ -25,7 +25,7 @@
       "model": "ERG25V220M6X11",
       "package": "插件,D6.3xL11mm",
       "stock_status": "充足",
-      "stock_number": 194940,
+      "stock_number": 194930,
       "brand": "JIERR(捷而瑞)",
       "product_url": "https://item.szlcsc.com/49556618.html",
       "basis": "真 MCP search_components(220uF 电解电容 插件) 核对型号/参数+THT封装+现货",
@@ -183,7 +183,7 @@
           "model": "BAT43W",
           "package": "SOD-123",
           "stock_status": "有货",
-          "stock_number": 7500
+          "stock_number": 7200
         },
         {
           "product_code": "C19167",
@@ -227,7 +227,7 @@
           "model": "BAT43W",
           "package": "SOD-123",
           "stock_status": "有货",
-          "stock_number": 7500
+          "stock_number": 7200
         },
         {
           "product_code": "C19167",
@@ -271,7 +271,7 @@
           "model": "BAT43W",
           "package": "SOD-123",
           "stock_status": "有货",
-          "stock_number": 7500
+          "stock_number": 7200
         },
         {
           "product_code": "C19167",
@@ -315,7 +315,7 @@
           "model": "BAT43W",
           "package": "SOD-123",
           "stock_status": "有货",
-          "stock_number": 7500
+          "stock_number": 7200
         },
         {
           "product_code": "C19167",
@@ -359,7 +359,7 @@
           "model": "BAT43W",
           "package": "SOD-123",
           "stock_status": "有货",
-          "stock_number": 7500
+          "stock_number": 7200
         },
         {
           "product_code": "C19167",
@@ -403,7 +403,7 @@
           "model": "BAT43W",
           "package": "SOD-123",
           "stock_status": "有货",
-          "stock_number": 7500
+          "stock_number": 7200
         },
         {
           "product_code": "C19167",
@@ -447,7 +447,7 @@
           "model": "BAT43W",
           "package": "SOD-123",
           "stock_status": "有货",
-          "stock_number": 7500
+          "stock_number": 7200
         },
         {
           "product_code": "C19167",
@@ -462,45 +462,15 @@
       "value": "DB9-FEMAL",
       "footprint": "Connector_Dsub:DSUB-9_Socket_Horizontal_P2.77x2.84mm_EdgePinOffset7.70mm_Housed_MountingHolesOffset9.12mm",
       "query": "DB9 母头 直插 焊板",
-      "status": "unresolved",
-      "reason": "候选中无同时满足型号/参数、THT 封装与现货的料号",
-      "candidates": [
-        {
-          "product_code": "C77831",
-          "model": "DS1034-09FUNSi44",
-          "package": "插件",
-          "stock_status": "充足",
-          "stock_number": 5646
-        },
-        {
-          "product_code": "C3020658",
-          "model": "DP-9P",
-          "package": "插件",
-          "stock_status": "充足",
-          "stock_number": 2452
-        },
-        {
-          "product_code": "C189689",
-          "model": "D-DMS009PF-A000",
-          "package": "插件",
-          "stock_status": "充足",
-          "stock_number": 2027
-        },
-        {
-          "product_code": "C2984290",
-          "model": "X0209FC2W5",
-          "package": "插件",
-          "stock_status": "有货",
-          "stock_number": 445
-        },
-        {
-          "product_code": "C50380992",
-          "model": "LCK-201A09MC3A00A2",
-          "package": "插件",
-          "stock_status": "有货",
-          "stock_number": 385
-        }
-      ]
+      "product_code": "C77831",
+      "model": "DS1034-09FUNSi44",
+      "package": "插件",
+      "stock_status": "充足",
+      "stock_number": 5646,
+      "brand": "CONNFLY",
+      "product_url": "https://item.szlcsc.com/78965.html",
+      "basis": "真 MCP search_components(DB9 母头 直插 焊板) 核对型号/参数+THT封装+现货",
+      "status": "instock"
     },
     "Q3": {
       "value": "BC307",
@@ -866,7 +836,7 @@
       "model": "MF1/4W-1K±1%-ST52",
       "package": "插件,D2.7xL6.2mm",
       "stock_status": "充足",
-      "stock_number": 281700,
+      "stock_number": 281600,
       "brand": "VO(翔胜)",
       "product_url": "https://item.szlcsc.com/3158996.html",
       "basis": "真 MCP search_components(1k 插件 电阻 1/4W) 核对型号/参数+THT封装+现货",
@@ -1017,7 +987,7 @@
           "model": "KF301-5.0-2P",
           "package": "插件,P=5mm",
           "stock_status": "充足",
-          "stock_number": 72720
+          "stock_number": 72705
         },
         {
           "product_code": "C474883",
@@ -1031,7 +1001,7 @@
           "model": "KF301-5.0-3P",
           "package": "插件,P=5mm",
           "stock_status": "充足",
-          "stock_number": 28905
+          "stock_number": 28880
         },
         {
           "product_code": "C474884",
@@ -1113,7 +1083,7 @@
       "model": "1N4004",
       "package": "DO-41",
       "stock_status": "充足",
-      "stock_number": 49360,
+      "stock_number": 49380,
       "brand": "MDD(辰达半导体)",
       "product_url": "https://item.szlcsc.com/3441.html",
       "basis": "真 MCP search_components(1N4004) 核对型号/参数+THT封装+现货",

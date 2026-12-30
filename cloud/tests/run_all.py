@@ -32,6 +32,7 @@ MODULES = [
     ('test_v11.py', 10),
     ('test_v12.py', 71),
     ('test_v13.py', 25),
+    ('test_v14.py', 25),
 ]
 
 

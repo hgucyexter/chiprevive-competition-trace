@@ -131,6 +131,100 @@ def differential_impedance(width_mm: float, gap_mm: float, height_mm: float,
     return 2 * z0 * (1 - 0.48 * math.exp(-0.96 * gap_mm / max(height_mm, 1e-6)))
 
 
+# ---------- D30 扩展（004-3）：IPC-2152 多层板/2oz 矩阵 + 叠层差分联动 ----------
+# 一阶经验修正系数（非场求解、非板厂认证值，均标注 assumed）：
+#   内层散热弱于外层；4+ 层板内层热阻进一步上升。
+_INNER_FACTOR = 0.80
+_MULTILAYER_INNER_FACTOR = 0.90
+
+
+def ipc2152_matrix_factor(layers: int, outer: bool) -> float:
+    """按层数与内/外层返回 IPC-2152 一阶散热修正系数（全部标注 assumed）。"""
+    if outer:
+        return 1.0
+    return _INNER_FACTOR * (_MULTILAYER_INNER_FACTOR if layers >= 4 else 1.0)
+
+
+def ipc2152_capacity_matrix(width_mm: float, layers: int = 2,
+                            rise_c: float = 10.0,
+                            copper_um: float = 35.0) -> dict:
+    """IPC-2152 多层板 / 1oz-2oz 载流矩阵（一阶一阶估算，非板厂认证）。
+
+    返回 1oz/2oz × 外层/内层 × 1-2L/4L+ 组合的载流（A）与修正来源，
+    系数显式披露，便于与 IPC-2221 互校。
+    """
+    out = {}
+    for oz, cu in ((1, 35.0), (2, 70.0)):
+        base = ipc2152_capacity(width_mm, cu, rise_c)
+        for outer in (True, False):
+            factor = ipc2152_matrix_factor(layers, outer)
+            key = f'{oz}oz_{"outer" if outer else "inner"}'
+            out[key] = {
+                'layers': layers,
+                'copper_oz': oz,
+                'copper_um': cu,
+                'outer': outer,
+                'current_a': round(base * factor, 3),
+                'base_a': round(base, 3),
+                'thermal_factor': round(factor, 3),
+                'model': 'IPC-2152 查表插值 × 一阶层叠/铜厚散热系数（assumed）',
+            }
+    return out
+
+
+def required_width_ipc2152(current_a: float, layers: int = 2,
+                           rise_c: float = 10.0,
+                           copper_um: float = 35.0,
+                           outer: bool = True) -> float:
+    """由 IPC-2152 查表反解满足电流/温升所需最小线宽（mm，单调二分）。"""
+    lo, hi = 0.01, 20.0
+    factor = ipc2152_matrix_factor(layers, outer)
+    for _ in range(60):
+        mid = (lo + hi) / 2.0
+        if ipc2152_capacity(mid, copper_um, rise_c) * factor < current_a:
+            lo = mid
+        else:
+            hi = mid
+    return round(hi, 4)
+
+
+def stackup_impedance(width_mm: float, gap_mm: float, layers: int,
+                      dielectric_height_mm: float, dielectric: float = 4.4,
+                      copper_um: float = 35.0,
+                      mode: str = 'auto') -> dict:
+    """叠层联动单端/差分阻抗（一阶闭式，显式标注 assumed）。
+
+    mode='auto'：2 层取微带线，4+ 层取对称带状线；可显式指定
+    'microstrip' / 'stripline'。返回模型、假设与阻抗值。
+    """
+    use = mode
+    if use == 'auto':
+        use = 'microstrip' if layers <= 2 else 'stripline'
+    if use not in ('microstrip', 'stripline'):
+        raise ValueError('mode 必须为 auto/microstrip/stripline')
+    if use == 'microstrip':
+        z0 = microstrip_impedance(width_mm, dielectric_height_mm,
+                                  dielectric, copper_um)
+        zdiff = differential_impedance(width_mm, gap_mm,
+                                       dielectric_height_mm, dielectric,
+                                       copper_um)
+    else:
+        z0 = stripline_impedance(width_mm, dielectric_height_mm,
+                                 dielectric, copper_um)
+        # 带状线边缘耦合：耦合强于微带（系数 0.72），仍为一阶估算
+        zdiff = 2 * z0 * (1 - 0.72 * math.exp(
+            -2.9 * gap_mm / max(dielectric_height_mm, 1e-6)))
+    return {
+        'mode': use, 'layers': layers,
+        'width_mm': width_mm, 'gap_mm': gap_mm,
+        'dielectric_height_mm': dielectric_height_mm,
+        'copper_um': copper_um,
+        'z0_ohm': round(z0, 2), 'zdiff_ohm': round(zdiff, 2),
+        'assumed': True,
+        'model': '一阶闭式（微带/带状线）+ 叠层数联动，需场求解或板厂阻抗条确认',
+    }
+
+
 if __name__ == '__main__':
     print('1oz 铜厚:', oz_to_um(1), 'µm =', round(um_to_mil(oz_to_um(1)), 2), 'mil')
     print()

@@ -151,8 +151,9 @@ def test_partno_sidecar():
                         supply_from_verified_map)
     from board_ir import Component
     mapping = load_partno_map(PIC)
+    # v1.4 口径变更（004-1）：J1 DB9 母座精确匹配 + 非采购件排除出 S 分母
     check('V13-16 真核对 sidecar 加载且编号格式合法',
-          len(mapping) == 38
+          len(mapping) == 39
           and all(v['product_code'].startswith('C') for v in mapping.values()),
           f'共 {len(mapping)} 条')
     from observability import Diagnostics
@@ -172,12 +173,15 @@ def test_partno_sidecar():
           and ir.components[1].lcsc == mapping['R2']['product_code'])
     out = orchestrator.run_pipeline(PIC)
     s = out['final']['sub']['S']
-    check('V13-20 端到端 S 维按真实现货率（38/63）计分，不虚增',
-          out['partno']['injected'] == 38
+    # v1.4 口径变更（004-1 + 指挥端显式审批）：分母固定为 56 个 BOM 采购件，
+    # S 恒等于 35×现货数/56；未批准 39/56=24.4，全部批准 56/56=35.0。
+    n_instock = int(s['details'][0].split('现货 ')[1].split(' |')[0])
+    check('V13-20 端到端 S 维按真实现货率（BOM 采购件分母）计分，不虚增',
+          out['partno']['injected'] == out['partno']['mapped_total']
           and out['partno']['component_total'] == 63
-          and s['score'] == 21.1
-          and '现货 38' in s['details'][0]
-          and 'unknown 25' in s['details'][0],
+          and abs(s['score'] - round(35.0 * n_instock / 56, 1)) < 1e-9
+          and 'BOM 采购件 56' in s['details'][0]
+          and '排除非采购件 7' in ' '.join(s['details']),
           str(s['details']))
     out_empty = orchestrator.run_pipeline(PIC, use_sidecar=False)
     codes = [d['code'] for d in out_empty['diagnostics']]

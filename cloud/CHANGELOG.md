@@ -43,6 +43,44 @@
 - 离线 FallbackLLM 模式逐字节一致；真实 LLM 输出单独标注
 - 新增边界 6（`docs/known_boundaries.md`）：本机已注入真实 LLM/LCSC 凭证时直接跑离线套件会触达真实服务并导致 C14 桩冲突，须在子进程清除凭证后执行；同步更新 `docs/runbook.md` 验收清单为 9 套件 143 用例
 
+## v1.4（2026-12-30，指挥单 004 未完成任务收口）
+
+### 1. 004-1 S 维非采购件口径与显式审批机制
+
+- `src/scoring.py`：新增 `is_procurement_component` / `procurement_components`；安装孔（`MountingHole:`）、焊盘跳线（`Jumper:SolderJumper`）、基准点（`Fiducial:`）、丝印（`Logo:`）属 PCB 工艺结构件而非 BOM 采购件，从 S 维现货率分母排除，并在详情中透明披露「排除非采购件 N」。空 footprint 仍按采购件处理，既有测试口径不变。
+- `scripts/build_pic_partno_map.py`：按真实立创 MCP 严格匹配补入 J1 `DB9-FEMAL` → `C77831`（蓝色 D-Sub 母 9P 插件，充足 5646），sidecar 精确核对由 38/63 升至 **39/63**；非采购件 7 个（P101–P106、JP1）与其余 17 个待确认采购件如实留空。
+- `src/partno.py`：新增 `load_partno_approval` / `load_verified_partno_map` 与 `<stem>.lcsc_approval.json` 契约。审批必须逐项具备 `status='approved'`、`approved_by`、`reason` 且 `product_code` 为真实立创编号并现货；缺字段/未批准/无库存一律拒绝并记 `PARTNO_APPROVAL_REJECTED`。`orchestrator.py` 与桌面 `app/backend.py` 均改为合并加载；**默认不生成审批单，绝不擅自批准型号/封装变更**。
+- `scripts/build_partno_review.py` 与 `scripts/apply_partno_approval.py`：生成 8 组真 MCP 现货候选（`A/B1/B2/C1–C5`）+ 2 组需指挥端给出明确型号/容量（`C6=C4=0`、`C7=D10=SCHOTTKY`）的审批清单 `docs/pic_programmer_partno_review.md`；审批单须带 `--approved-by` 且 `--override` 料号经真 MCP 现货核对才写入。
+
+### 2. 004-2 启用板厂能力快照只读基线
+
+- `scripts/fetch_capabilities.py`：修复主线输出路径（`core/` → `src/`，兼容桌面 `core/`），真实抓取 JLCPCB 能力页（HTTP 200，原文「Min. track width and spacing (1 oz) 0.10 / 0.10 mm」），快照 `src/process_capability/capabilities_snapshot.json` 含 `source/version/fetched_at/sha256/source_excerpt/update_policy` 与 `derivation`（页面精确值 vs 1oz×1.5 推算），仅人工执行时联网刷新。
+- `src/process_capability/rules.py`：新增 `default_profile()` 与 `snapshot_info()`；`m_score.py` 默认走只读快照。快照阈值与内置常量逐项一致，故评分数值不变，来源升级为可追溯版本 `2026-12-30`；篡改 sha256 的快照被拒绝并回退内置。
+
+### 3. 004-3 D30 扩展：IPC-2152 多层板/2oz 矩阵与叠层差分联动
+
+- `src/solver.py`：新增 `ipc2152_matrix_factor` / `ipc2152_capacity_matrix` / `required_width_ipc2152` / `stackup_impedance`，给出 1oz/2oz × 外层/内层 × 1-2L/4L+ 一阶散热修正矩阵与 2 层微带、4+ 层带状线差分阻抗联动；所有经验系数显式标注 `assumed`，不冒充板厂认证值。既有 `ipc2152_capacity` / `capacity_range` 签名与数值不变。
+- `src/experts/board_experts.py`：`LayoutExpert` 与 `StackupImpedanceExpert` 接入上述矩阵与可制造性校核（对照 `select_profile` 的最小线宽/间距），只写入 `metrics`，不改动既有 proposals/findings 语义。
+
+### 4. 口径变更（显式列出，非静默改断言）
+
+| # | 断言位置 | 旧口径 | 新口径 | 依据 |
+|---|---|---|---|---|
+| 1 | `tests/test_v13.py` V13-16 | sidecar 38 条 | 39 条 | 004-1 真 MCP 精确补入 J1 `C77831` |
+| 2 | `tests/test_v13.py` V13-20 | S=21.1（38/63） | 公式化 `35×现货/56`（未批准 24.4，全部批准 35.0） | 004-1 排除 7 个非采购件 + J1 现货；004-4 指挥端显式批准 17 条 |
+| 3 | `tests/test_process_capability.py` P2 | `DEFAULT_PROFILE in available_profiles()` 对象全等 | 同名 profile 阈值逐项一致 | 004-2 快照版本 `2026-12-30` 与内置 `2026-12-28` 元信息不同但阈值相同 |
+
+### 5. 004-4 指挥端四组显式批准（最终版）
+
+- 指挥端于 2026-12-30 明确批准 A/B/C/D 四组：A `BAT43` DO-35→SOD-123（`C19167`）、B `BC237`→`BC337`（`C328602`）与 `BC307`→`BC327`（`C47089394`）、C `U1/U5/U6` 具体型号（`C2688460`/`C646934`/`C9785`）、D `RV1`→`C48997938`、`P1`→`C474881`、`C4` 指定 100nF（`C249157`）、`D10` 指定 BAT43W（`C19167`）。
+- `scripts/apply_partno_approval.py --groups A,B1,B2,C1,C2,C3,C4,C5 --approved-by "指挥端（2026-12-30 四组确认）" --override C4=C249157,D10=C19167` 生成 `data/samples/pic_programmer.lcsc_approval.json`（17 条，每条含 `approved_by + reason` 与真 MCP 现货字段）；两处 override 料号均经真 MCP 按编号精确命中现货。
+- sidecar 39 + 审批 17 = **56/56 BOM 采购件全现货**，S=**35.0**，7 个非采购件保持排除；`tests/test_v14.py` 新增 V14-25 覆盖「无审批单 39/56=24.4」与「有审批单 56/56=35.0」两态可复现。
+
+### 6. 护栏
+
+- 新增 `tests/test_v14.py` 25 项；`tests/run_all.py` 由 11 套件 239 项扩为 **12 套件 264 项**，既有断言仅上述 3 处口径变更。
+- 边界 8 更新为 v1.4 口径；`docs/runbook.md` §9 增补审批单与能力快照操作说明。
+
 ## v1.3（2026-12-30，指挥单 003 高优先两项）
 
 ### 1. 专家层可执行结构化几何提案（003-高1）

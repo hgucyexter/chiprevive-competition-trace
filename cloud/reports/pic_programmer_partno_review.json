@@ -1,0 +1,200 @@
+{
+  "sample": "pic_programmer.kicad_pcb",
+  "policy": "候选均来自真实立创 MCP；仅在指挥端显式 approved_by + reason 后由 <stem>.lcsc_approval.json 注入，脚本绝不自动批准",
+  "component_total": 63,
+  "sidecar_mapped": 39,
+  "non_procurement_excluded": [
+    "JP1",
+    "P101",
+    "P102",
+    "P103",
+    "P104",
+    "P105",
+    "P106"
+  ],
+  "procurement_total": 56,
+  "groups": [
+    {
+      "group_id": "A",
+      "title": "封装变更授权：BAT43 DO-35 → SOD-123",
+      "authorization_type": "package_change",
+      "reason": "精确 DO-35（DO-204AH）全无现货，指挥端接受改为 SOD-123 贴片 BAT43W",
+      "refs": [
+        "D2",
+        "D3",
+        "D4",
+        "D5",
+        "D6",
+        "D7",
+        "D11"
+      ],
+      "candidate": {
+        "product_code": "C19167",
+        "model": "BAT43W",
+        "package": "SOD-123",
+        "stock_status": "充足",
+        "stock_number": 36080,
+        "query": "BAT43 直插",
+        "basis": "真 MCP search_components(BAT43 直插) 现货核对"
+      },
+      "status": "ready"
+    },
+    {
+      "group_id": "B1",
+      "title": "等效替代授权：BC237 TO-92 → BC337 TO-92-3",
+      "authorization_type": "equivalent_substitute",
+      "reason": "BC237 精确型号无现货，指挥端确认以 BC337 NPN 替代",
+      "refs": [
+        "Q1"
+      ],
+      "candidate": {
+        "product_code": "C328602",
+        "model": "BC337",
+        "package": "TO-92-3",
+        "stock_status": "有货",
+        "stock_number": 360,
+        "query": "BC337 TO-92",
+        "basis": "真 MCP search_components(BC337 TO-92) 现货核对"
+      },
+      "status": "ready"
+    },
+    {
+      "group_id": "B2",
+      "title": "等效替代授权：BC307 TO-92 → BC327 TO-92",
+      "authorization_type": "equivalent_substitute",
+      "reason": "BC307 精确型号无现货/无结果，指挥端确认以 BC327 PNP 替代",
+      "refs": [
+        "Q2",
+        "Q3"
+      ],
+      "candidate": {
+        "product_code": "C47089394",
+        "model": "BC327",
+        "package": "TO-92",
+        "stock_status": "充足",
+        "stock_number": 860,
+        "query": "BC327 TO-92",
+        "basis": "真 MCP search_components(BC327 TO-92) 现货核对"
+      },
+      "status": "ready"
+    },
+    {
+      "group_id": "C1",
+      "title": "型号确认：U1 24Cxx → AT24C16N DIP-8",
+      "authorization_type": "model_confirmation",
+      "reason": "原图仅标 24Cxx，指挥端确认具体型号为 24C16N",
+      "refs": [
+        "U1"
+      ],
+      "candidate": {
+        "product_code": "C2688460",
+        "model": "AT24C16N",
+        "package": "DIP-8",
+        "stock_status": "有货",
+        "stock_number": 810,
+        "query": "24C16 DIP-8",
+        "basis": "真 MCP search_components(24C16 DIP-8) 现货核对"
+      },
+      "status": "ready"
+    },
+    {
+      "group_id": "C2",
+      "title": "型号确认：U5 PIC_18_PINS → PIC16F84A-04I/P PDIP-18",
+      "authorization_type": "model_confirmation",
+      "reason": "原图仅标 18 脚 PIC，指挥端确认具体型号为 PIC16F84A-04I/P",
+      "refs": [
+        "U5"
+      ],
+      "candidate": {
+        "product_code": "C646934",
+        "model": "PIC16F84A-04I/P",
+        "package": "PDIP-18",
+        "stock_status": "充足",
+        "stock_number": 2700,
+        "query": "PIC16F84A DIP-18",
+        "basis": "真 MCP search_components(PIC16F84A DIP-18) 现货核对"
+      },
+      "status": "ready"
+    },
+    {
+      "group_id": "C3",
+      "title": "型号确认：U6 PIC_8_PINS → PIC12F629-I/P DIP-8",
+      "authorization_type": "model_confirmation",
+      "reason": "原图仅标 8 脚 PIC，指挥端确认具体型号为 PIC12F629-I/P",
+      "refs": [
+        "U6"
+      ],
+      "candidate": {
+        "product_code": "C9785",
+        "model": "PIC12F629-I/P",
+        "package": "DIP-8",
+        "stock_status": "充足",
+        "stock_number": 62,
+        "query": "PIC12F629 DIP-8",
+        "basis": "真 MCP search_components(PIC12F629 DIP-8) 现货核对"
+      },
+      "status": "ready"
+    },
+    {
+      "group_id": "C4",
+      "title": "型号确认：RV1 1K 电位器 → 3296W-1-102 直插",
+      "authorization_type": "model_confirmation",
+      "reason": "原图仅标 1K，指挥端确认采用 3296W 1kΩ 直插电位器",
+      "refs": [
+        "RV1"
+      ],
+      "candidate": {
+        "product_code": "C48997938",
+        "model": "3296W-1-102",
+        "package": "插件-3P,9.5x4.9mm",
+        "stock_status": "充足",
+        "stock_number": 34660,
+        "query": "1K 电位器 直插 3296",
+        "basis": "真 MCP search_components(1K 电位器 直插 3296) 现货核对"
+      },
+      "status": "ready"
+    },
+    {
+      "group_id": "C5",
+      "title": "封装差异授权：P1 CONN_2 → KF301-5.0-2P",
+      "authorization_type": "package_change",
+      "reason": "原封装 Altech AK300 45° 弯插无现货，指挥端接受 2P P=5mm 直插 KF301-5.0-2P",
+      "refs": [
+        "P1"
+      ],
+      "candidate": {
+        "product_code": "C474881",
+        "model": "KF301-5.0-2P",
+        "package": "插件,P=5mm",
+        "stock_status": "充足",
+        "stock_number": 72705,
+        "query": "KF301-2P 5.0mm 接线端子",
+        "basis": "真 MCP search_components(KF301-2P 5.0mm 接线端子) 现货核对"
+      },
+      "status": "ready"
+    },
+    {
+      "group_id": "C6",
+      "title": "规格确认：C4=0 瓷片电容（需指定容量）",
+      "authorization_type": "model_confirmation",
+      "reason": "C4 标值为 0（未指定容量），需指挥端给出明确容量；默认不填",
+      "refs": [
+        "C4"
+      ],
+      "candidate": null,
+      "status": "needs_input"
+    },
+    {
+      "group_id": "C7",
+      "title": "型号确认：D10 SCHOTTKY DO-35（需指定型号）",
+      "authorization_type": "model_confirmation",
+      "reason": "D10 仅标 SCHOTTKY，需指挥端明确型号/可接受封装；默认不填",
+      "refs": [
+        "D10"
+      ],
+      "candidate": null,
+      "status": "needs_input"
+    }
+  ],
+  "uncovered": []
+}

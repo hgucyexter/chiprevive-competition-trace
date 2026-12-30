@@ -24,10 +24,16 @@ def main():
     n += 1; print("PASS - P1 工艺 profile 阈值/来源/版本完整")
 
     # 2) available_profiles 确定性
+    # v1.4 口径变更（004-2）：启用只读能力快照后，快照 profile 的 version/
+    # fetched_at 为抓取当日值，故按同名 profile 核对阈值一致而非对象全等。
     profs = available_profiles()
-    assert len(profs) >= 2 and DEFAULT_PROFILE in profs
+    same = next((x for x in profs if x.name == DEFAULT_PROFILE.name), None)
+    assert len(profs) >= 2 and same is not None
+    for attr in ('min_trace_width_mm', 'min_trace_spacing_mm',
+                 'min_drill_diameter_mm', 'min_annular_ring_mm'):
+        assert getattr(same, attr) == getattr(DEFAULT_PROFILE, attr)
     assert all(p.source and p.version and p.fetched_at for p in profs)
-    n += 1; print("PASS - P2 内置 profile 多档且元信息完整（D16口径）")
+    n += 1; print("PASS - P2 快照/内置 profile 多档且阈值一致、元信息完整（004-2口径）")
 
     # 3) builder 收集与排序，忽略非正值
     b = ManufacturingFeaturesBuilder()

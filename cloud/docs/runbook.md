@@ -278,3 +278,45 @@ python3 scripts/build_pic_partno_map.py
 
 产物：`data/samples/pic_programmer.lcsc_map.json`、
 `reports/pic_programmer_partno_evidence.json`。
+
+## 9. v1.4 新增：显式料号审批单与只读能力快照
+
+### 9.1 指挥端显式审批单（004-1）
+
+`scripts/build_partno_review.py`（需本机 OAuth 凭据）用真实立创 MCP 生成
+`docs/pic_programmer_partno_review.md` 与 `reports/pic_programmer_partno_review.json`，
+按「封装变更 / 等效替代 / 型号确认」分组列出真实候选与库存。脚本**不自动批准**。
+
+指挥端确认后生成审批单：
+
+```bash
+python3 scripts/apply_partno_approval.py --groups A,B1,B2,C1,C2,C3,C4,C5 \
+  --approved-by "指挥端" [--override C4=Cxxxx,D10=Cyyyy]
+```
+
+产物 `<stem>.lcsc_approval.json` 与 sidecar 合并加载（审批优先）。每条必须含
+`status='approved'`、`approved_by`、`reason`、真实 `product_code` 与现货状态；
+`--override` 料号经真 MCP 现货核对才写入。撤销审批：`--clear`。
+审批事件在报告中记为 `PARTNO_APPROVAL_APPLIED` / `PARTNO_APPROVAL_REJECTED`。
+
+S 维分母只含 BOM 采购器件；`MountingHole:`、`Jumper:SolderJumper`、
+`Fiducial:`、`Logo:` 作为 PCB 工艺结构件排除并在详情中披露。
+
+### 9.2 板厂能力快照只读基线（004-2）
+
+```bash
+python3 scripts/fetch_capabilities.py   # 仅人工执行时联网刷新
+```
+
+快照 `src/process_capability/capabilities_snapshot.json` 含
+`source/version/fetched_at/sha256/source_excerpt/update_policy`；
+运行时 `default_profile()` / `available_profiles()` 只读加载并校验 sha256，
+不联网、不自动更新，校验失败回退内置常量。更新频率建议：板厂能力页变更时
+或每季度人工复抓一次，并把新旧快照 sha256 记入 CHANGELOG。
+
+### 9.3 D30 扩展矩阵（004-3）
+
+`solver.ipc2152_capacity_matrix` / `required_width_ipc2152` 给出
+1oz/2oz × 外层/内层 × 1-2L/4L+ 一阶载流矩阵；`stackup_impedance`
+按 2 层微带、4+ 层带状线联动单端/差分阻抗，系数显式标 `assumed`，
+`StackupImpedanceExpert` 在 `metrics` 中附可制造性校核。

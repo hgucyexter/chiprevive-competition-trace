@@ -65,6 +65,12 @@ class LayoutExpert(Expert):
         temp_rise = resolve(context, 'temp_rise_c', DEFAULTS.temp_rise_c)
         need = round(solver.required_width(cur, copper, temp_rise), 3)
         r.metrics["recommend_power_width_mm"] = round(need, 2)
+        # D30 扩展（004-3）：IPC-2221/IPC-2152 互校 + 层叠/铜厚矩阵（一阶）
+        r.metrics["ipc2152_capacity_range"] = solver.capacity_range(
+            need, copper, temp_rise, outer=True)
+        r.metrics["ipc2152_matrix"] = solver.ipc2152_capacity_matrix(
+            need, layers=ir.stackup.layers or 2,
+            rise_c=temp_rise, copper_um=copper)
 
         # 003-高1：对实测低于阈值的电源网络产出可执行结构化几何提案
         # 与 RepairEngine D4 同口径：solver 实算 + 独立 Critic + HITL 后写内存 IR
@@ -145,6 +151,30 @@ class StackupImpedanceExpert(Expert):
         r.proposals.append(Proposal(
             "差分对按 100Ω 控制并等长", "差分信号",
             f"约 {w100}mm/线，注意线距", 0.8))
+
+        # D30 扩展（004-3）：IPC-2152 多层板/2oz 矩阵 + 叠层差分阻抗联动
+        # 仅写入 metrics，不改动既有 proposals/findings 语义与历史断言
+        copper = resolve(context, 'copper_um', DEFAULTS.copper_um)
+        gap = resolve(context, 'diff_gap_mm', height)
+        cur = resolve(context, 'current_a', DEFAULTS.default_current_a)
+        r.metrics['ipc2152_capacity_matrix'] = solver.ipc2152_capacity_matrix(
+            w50, layers=layers, rise_c=DEFAULTS.temp_rise_c, copper_um=copper)
+        r.metrics['required_width_ipc2152_mm'] = solver.required_width_ipc2152(
+            cur, layers=layers, rise_c=DEFAULTS.temp_rise_c, copper_um=copper)
+        r.metrics['stackup_impedance'] = solver.stackup_impedance(
+            w50, gap, layers, height, dielectric, copper, mode='auto')
+        from process_capability.rules import select_profile
+        prof = select_profile(layers, '2oz' if copper >= 70 else '1oz')
+        r.metrics['stackup_manufacturability'] = {
+            'profile': prof.name,
+            'version': prof.version,
+            'min_trace_width_mm': prof.min_trace_width_mm,
+            'min_trace_spacing_mm': prof.min_trace_spacing_mm,
+            'width_ok': w50 >= prof.min_trace_width_mm,
+            'gap_ok': gap >= prof.min_trace_spacing_mm,
+            'manufacturable': (w50 >= prof.min_trace_width_mm
+                               and gap >= prof.min_trace_spacing_mm),
+        }
         return r
 
 

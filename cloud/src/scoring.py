@@ -87,13 +87,37 @@ def supply_by_ref(ir: BoardIR, supply: Optional[Dict[str, str]],
     return out
 
 
+# 非采购件 footprint 前缀：安装孔、阻焊跳线、基准点、丝印标志由 PCB 工艺
+# 直接形成，不属于 BOM 采购器件，不计入 S 维现货率分母（004-1 口径修正）。
+NON_PROCUREMENT_FOOTPRINTS = (
+    'MountingHole:', 'Jumper:SolderJumper', 'Fiducial:', 'Logo:',
+)
+
+
+def is_procurement_component(c) -> bool:
+    """判断器件是否属于 BOM 采购件（非安装孔/焊盘跳线/基准点/丝印）。"""
+    fp = str(getattr(c, 'footprint', '') or '')
+    return not fp.startswith(NON_PROCUREMENT_FOOTPRINTS)
+
+
+def procurement_components(ir: BoardIR) -> list:
+    """返回参与 S 维评估的采购器件列表。"""
+    return [c for c in ir.components if is_procurement_component(c)]
+
+
 def supply_stats(ir: BoardIR, supply: Optional[Dict[str, str]],
                  diagnostics=None) -> dict:
-    """按统一访问器统计 S 维三档 + unknown + 无料号数量。"""
+    """按统一访问器统计 S 维三档 + unknown + 无料号数量。
+
+    仅统计采购器件；map 仍保留全部位号以保持下游兼容，
+    excluded 记录非采购件数量（透明披露，不静默丢弃）。
+    """
     mapped = supply_by_ref(ir, supply, diagnostics)
+    procs = procurement_components(ir)
     stats = {'instock': 0, 'alt': 0, 'eol': 0, 'unknown': 0,
-             'no_partno': 0, 'total': len(ir.components), 'map': mapped}
-    for c in ir.components:
+             'no_partno': 0, 'total': len(procs),
+             'excluded': len(ir.components) - len(procs), 'map': mapped}
+    for c in procs:
         if not (c.lcsc or c.mpn):
             stats['no_partno'] += 1
         st = mapped.get(c.ref, 'unknown')
@@ -107,20 +131,22 @@ def score_supply(ir: BoardIR,
     if supply is None:
         return SubScore('S', 0, 35, ['供应链数据待接入立创 MCP'])
 
-    total = len(ir.components)
-    if total == 0:
-        return SubScore('S', 0, 35, ['工程无器件'])
-
     st = supply_stats(ir, supply)
+    total = st['total']
+    if total == 0:
+        return SubScore('S', 0, 35, ['工程无 BOM 采购器件'])
+
     n_instock, n_alt, n_eol, n_unknown = (
         st['instock'], st['alt'], st['eol'], st['unknown'])
     s = 35 * (n_instock + 0.6 * n_alt) / total
     details = [f'现货 {n_instock} | 可替代 {n_alt} | 停产无替代 {n_eol} | '
-               f'unknown {n_unknown}']
+               f'unknown {n_unknown} | BOM 采购件 {total}']
+    if st['excluded']:
+        details.append(f'排除非采购件 {st["excluded"]}（安装孔/焊盘跳线/基准点/丝印）')
     if st['no_partno']:
         details.append(f"无立创料号 {st['no_partno']}（仅作 ref 映射，不可凭器件值查料）")
         if st['no_partno'] == total and not (n_instock or n_alt or n_eol):
-            details.append(f'{total} 器件无料号，S 不可评')
+            details.append(f'{total} 采购器件无料号，S 不可评')
     if n_eol:
         details.append(f'{n_eol} 个器件停产无替代，构成硬阻断')
     return SubScore('S', round(s, 1), 35, details)

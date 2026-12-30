@@ -209,8 +209,10 @@ def _select(vo, spec):
                 and ('d=5mm' in pkg.lower() or 'p=2.54mm' in pkg.lower())
                 and spec[1] in name and '双色' not in name)
     if kind == 'db9':
-        return ('db' in pkg.lower() or 'd-sub' in pkg.lower()
-                or 'ds' in pkg.lower()) and '母' in str(vo.get('productName', ''))
+        name = str(vo.get('productName', ''))
+        return (str(vo.get('productType', '')) == 'D-Sub/VGA连接器'
+                and 'D-Sub 母' in name and '9P' in name and '公' not in name
+                and '插件' in pkg)
     if kind == 'socket':
         return ('插座' in str(vo.get('productType', ''))
                 and spec[1] in str(vo.get('productName', ''))

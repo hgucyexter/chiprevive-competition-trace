@@ -9,7 +9,7 @@ from typing import List, Optional
 from board_ir import BoardIR
 from scoring import SubScore
 
-from .rules import ProcessProfile, DEFAULT_PROFILE
+from .rules import ProcessProfile, default_profile
 
 # 四类规则的分值（合计 25）
 POINTS = {
@@ -41,7 +41,7 @@ def _earned(points: float, values: List[float], threshold: float,
 def score_manufacturing(ir: BoardIR,
                         profile: Optional[ProcessProfile] = None) -> SubScore:
     """真实 M 分（0–25）。profile 缺省用 DEFAULT_PROFILE。"""
-    profile = profile or DEFAULT_PROFILE
+    profile = profile or default_profile()
     feat = ir.manufacturing
 
     if not feat.available:

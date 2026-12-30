@@ -47,8 +47,8 @@
 - **触发条件**：工程器件未携带立创商城编号或明确 MPN。
 - **当前处理方式**：禁止用器件值查料，不把别人家的同值商品判成本工程现货；这是修 bug 不是能力退步，v1.1 报告中基于器件值模糊查料的 S 分与 RI 数字自 v1.2 起失效。需要真实 S 分时，须在工程中补全真实立创编号，或由调用方按 `ref` 键显式注入已核对的 supply 映射（D1 统一访问器支持两种键形态）。
 
-## 边界 8：样例真实料号 sidecar 的覆盖边界（v1.3 003-高2）
+## 边界 8：样例真实料号 sidecar 的覆盖边界（v1.3 003-高2，v1.4 004-1 更新）
 
-- **现象**：`pic_programmer.kicad_pcb` 为老式 THT 参考设计，63 个器件中 25 个无法在不臆造的前提下确定立创编号：含糊占位型号（`PIC_8_PINS`、`PIC_18_PINS`、`24Cxx`、`SUPP28`、`SUPP40`、`CONN_1`、`CONN_2`、`JUMPER`、`SCHOTTKY`、`0`、`RV1=1K`），或精确封装无现货（`BAT43` DO-35 精确型号 C2969830 无货，SOD-123/323 贴片不冒充；`BC237`/`BC307` TO-92；`DB9` 母座直插）。
+- **现象**：`pic_programmer.kicad_pcb` 为老式 THT 参考设计，63 个条目中 39 个经真实立创 MCP 严格核对（型号/参数 + THT 封装 + 现货，含 v1.4 补入的 J1 `C77831`）；另 7 个为 PCB 非采购件（P101–P106 安装孔 `MountingHole:MountingHole_4.3mm_M4`、JP1 焊盘跳线 `Jumper:SolderJumper-2`），不计入 BOM；剩余 17 个采购件无法在不臆造的前提下确定立创编号：含糊占位型号（`PIC_8_PINS`、`PIC_18_PINS`、`24Cxx`、`CONN_2`、`SCHOTTKY`、`0`、`RV1=1K`），或精确型号/封装无现货（`BAT43` DO-35 ×7 精确 C2969830/C6750501/C6750493 全无货，不以 SOD-123 贴片冒充；`BC237`/`BC307` TO-92）。
 - **触发条件**：对无料号工程求值 S 维或执行 `run_project` / `run_pipeline` / `run_auto_supply_pipeline`。
-- **当前处理方式**：`scripts/build_pic_partno_map.py` 用真实立创 MCP 按「型号/参数 + THT 封装 + 现货」三项核对，仅把 38/63 条通过者写入 `data/samples/pic_programmer.lcsc_map.json`（每条含 product_code、型号、封装、库存、查询依据，完整证据见 `reports/pic_programmer_partno_evidence.json`）；`src/partno.py` 注入 `Component.lcsc/mpn`，未列入者保持无料号与 `unknown`，S 维按真实现货率 `35×38/63=21.1` 计分，不硬凑 35.0。需要满级 S 分时须由指挥端确认剩余 25 个器件的具体型号/可接受封装变更。
+- **当前处理方式**：`scripts/build_pic_partno_map.py` 输出 `data/samples/pic_programmer.lcsc_map.json`（39 条）与 `reports/pic_programmer_partno_evidence.json`；`src/partno.py` 注入 `Component.lcsc/mpn`，S 维按真实现货率 `35×39/56=24.4` 计分，不硬凑 35.0。v1.4 另生成 `docs/pic_programmer_partno_review.md` 列出 8 组真 MCP 候选与 2 组需明确型号/容量的待确认项；只有指挥端通过 `<stem>.lcsc_approval.json` 显式 `approved_by + reason` 批准后才注入，未批准一律保持无料号与 `unknown`。
