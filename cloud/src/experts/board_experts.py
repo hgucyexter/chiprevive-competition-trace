@@ -152,29 +152,54 @@ class StackupImpedanceExpert(Expert):
             "差分对按 100Ω 控制并等长", "差分信号",
             f"约 {w100}mm/线，注意线距", 0.8))
 
-        # D30 扩展（004-3）：IPC-2152 多层板/2oz 矩阵 + 叠层差分阻抗联动
+        # D30 扩展（004-3 / 005）：IPC-2152 完整 8 组矩阵 + 载流/阻抗联立校核
         # 仅写入 metrics，不改动既有 proposals/findings 语义与历史断言
         copper = resolve(context, 'copper_um', DEFAULTS.copper_um)
         gap = resolve(context, 'diff_gap_mm', height)
         cur = resolve(context, 'current_a', DEFAULTS.default_current_a)
         r.metrics['ipc2152_capacity_matrix'] = solver.ipc2152_capacity_matrix(
             w50, layers=layers, rise_c=DEFAULTS.temp_rise_c, copper_um=copper)
+        r.metrics['ipc2152_full_matrix'] = solver.ipc2152_full_matrix(
+            w50, rise_c=DEFAULTS.temp_rise_c)
         r.metrics['required_width_ipc2152_mm'] = solver.required_width_ipc2152(
             cur, layers=layers, rise_c=DEFAULTS.temp_rise_c, copper_um=copper)
         r.metrics['stackup_impedance'] = solver.stackup_impedance(
             w50, gap, layers, height, dielectric, copper, mode='auto')
-        from process_capability.rules import select_profile
+        r.metrics['stackup_co_design'] = solver.solve_stackup_constraints(
+            cur, layers, copper, DEFAULTS.temp_rise_c, height, dielectric,
+            gap, target_z0=50.0, target_zdiff=100.0)
+        from process_capability.rules import select_profile, snapshot_info
         prof = select_profile(layers, '2oz' if copper >= 70 else '1oz')
+        info = snapshot_info()
+        exact = info.get('source_exact') or {}
+        page_key = (f'{"2oz" if copper >= 70 else "1oz"}_'
+                    f'{"4L+" if layers >= 3 else "1-2L"}')
+        page_val = exact.get(page_key)
+        page_ok = (page_val is not None
+                   and w50 >= page_val['min_trace_width_mm']
+                   and gap >= page_val['min_trace_spacing_mm'])
         r.metrics['stackup_manufacturability'] = {
             'profile': prof.name,
             'version': prof.version,
+            'snapshot_sha256': info.get('sha256', ''),
             'min_trace_width_mm': prof.min_trace_width_mm,
             'min_trace_spacing_mm': prof.min_trace_spacing_mm,
             'width_ok': w50 >= prof.min_trace_width_mm,
             'gap_ok': gap >= prof.min_trace_spacing_mm,
             'manufacturable': (w50 >= prof.min_trace_width_mm
                                and gap >= prof.min_trace_spacing_mm),
+            'page_exact_key': page_key,
+            'page_exact_limit': page_val,
+            'page_exact_ok': page_ok if page_val is not None else None,
         }
+        if page_val is not None and not page_ok:
+            r.findings.append(Finding(
+                'warning', 'D30-01',
+                f'{page_key} 板厂原文极限 '
+                f'{page_val["min_trace_width_mm"]:g}/'
+                f'{page_val["min_trace_spacing_mm"]:g}mm，'
+                f'当前 {w50:g}mm/{gap:g}mm 不满足可制造性',
+                '来源：' + info.get('source', '')))
         return r
 
 

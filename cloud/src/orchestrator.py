@@ -23,6 +23,7 @@ from experts import run_wishful     # noqa: E402
 from lcsc import LCSCSupply         # noqa: E402
 from partno import (load_verified_partno_map, inject_partno,
                     supply_from_verified_map)  # noqa: E402
+from process_capability.rules import snapshot_info  # noqa: E402
 
 
 def run_pipeline(path: str, supply: dict = None, diagnostics=None,
@@ -55,6 +56,7 @@ def run_pipeline(path: str, supply: dict = None, diagnostics=None,
 
     report = {
         'project': ir.project.name,
+        'capability_snapshot': snapshot_info(),
         'initial': initial.to_dict(),
         'generated_documents': docs,
         'refinement': refinement.to_dict(),
@@ -105,6 +107,7 @@ def run_multiagent_pipeline(path: str, supply: dict = None,
     orch = MultiAgentOrchestrator(hitl=hitl)
     result = orch.refine(ir, context=context or {}, supply=supply)
     result['project'] = ir.project.name
+    result['capability_snapshot'] = snapshot_info()
     result['geometry_approval'] = ('explicit:auto_approve_in_memory_ir'
                                    if approve_geometry else 'safety_default:auto_deny')
     result['initial'] = evaluate(ir, supply=supply).to_dict()

@@ -320,3 +320,39 @@ python3 scripts/fetch_capabilities.py   # 仅人工执行时联网刷新
 1oz/2oz × 外层/内层 × 1-2L/4L+ 一阶载流矩阵；`stackup_impedance`
 按 2 层微带、4+ 层带状线联动单端/差分阻抗，系数显式标 `assumed`，
 `StackupImpedanceExpert` 在 `metrics` 中附可制造性校核。
+
+## 10. v1.5 新增：全文件 SHA256 校验与 D30 完整矩阵/联立校核
+
+### 10.1 能力快照只读基线
+
+```bash
+python3 scripts/fetch_capabilities.py   # 仅人工执行时联网刷新；主线与桌面版同源复制
+```
+
+快照 `capabilities_snapshot.json` 内含 `source/version/fetched_at/sha256/`
+`source_excerpt/source_exact/update_policy/profiles[].derivation`，`sha256`
+覆盖除自身外的**全部**快照内容。运行时 `load_snapshot()` 校验全文件哈希与
+结构，任何阈值/原文/策略/哈希被改或 JSON 损坏均回退内置 4 档常量；
+`snapshot_info()` 的 `integrity` 明确标记 `sha256_verified` 或 `fallback_builtin`。
+`run_pipeline` / `run_multiagent_pipeline` / 桌面 `run_project` 报告均含
+`capability_snapshot` 字段，便于核查实际生效基线。
+
+四档原文（JLCPCB 能力页，2026-12-30）：
+
+| profile | 线宽/间距 (mm) | 钻孔 / PTH 环宽 (mm) | 来源 |
+|---|---|---|---|
+| `JLCPCB_FR4_1oz_1-2L` | 0.10 / 0.10 | 0.20 / 0.18 | page_exact |
+| `JLCPCB_FR4_1oz_4L+` | 0.09 / 0.09 | 0.20 / 0.20 | page_exact |
+| `JLCPCB_FR4_2oz_1-2L` | 0.16 / 0.16 | 0.25 / 0.254 | page_exact |
+| `JLCPCB_FR4_2oz_4L+` | 0.15 / 0.15 | 0.25 / 0.254 | page_exact |
+
+### 10.2 D30 完整 8 组矩阵与载流/阻抗联立
+
+`solver.ipc2152_full_matrix(width_mm, rise_c)` 一次返回 1oz/2oz × 外层/内层 ×
+1-2L/4L+ 全部 8 组一阶载流（全标 `assumed`）；`solver.solve_stackup_constraints()`
+把 `required_width_ipc2152` 反解线宽与 `stackup_impedance` 单端/差分阻抗联立，
+返回 `min_width_current_mm`、`width_for_impedance_mm`、`suggested_width_mm`、
+`feasible` 与 `conflict`。`StackupImpedanceExpert.metrics` 同时输出
+`ipc2152_full_matrix`、`stackup_co_design` 与 `stackup_manufacturability`
+（含 `page_exact_limit` / `page_exact_ok` 与 `snapshot_sha256`）；不满足原文
+极限时记 `D30-01`。所有一阶闭式结果均为估算，最终须场求解或板厂阻抗条确认。

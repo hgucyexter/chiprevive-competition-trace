@@ -52,3 +52,14 @@
 - **现象**：`pic_programmer.kicad_pcb` 为老式 THT 参考设计，63 个条目中 39 个经真实立创 MCP 严格核对（型号/参数 + THT 封装 + 现货，含 v1.4 补入的 J1 `C77831`）；另 7 个为 PCB 非采购件（P101–P106 安装孔 `MountingHole:MountingHole_4.3mm_M4`、JP1 焊盘跳线 `Jumper:SolderJumper-2`），不计入 BOM；剩余 17 个采购件无法在不臆造的前提下确定立创编号：含糊占位型号（`PIC_8_PINS`、`PIC_18_PINS`、`24Cxx`、`CONN_2`、`SCHOTTKY`、`0`、`RV1=1K`），或精确型号/封装无现货（`BAT43` DO-35 ×7 精确 C2969830/C6750501/C6750493 全无货，不以 SOD-123 贴片冒充；`BC237`/`BC307` TO-92）。
 - **触发条件**：对无料号工程求值 S 维或执行 `run_project` / `run_pipeline` / `run_auto_supply_pipeline`。
 - **当前处理方式**：`scripts/build_pic_partno_map.py` 输出 `data/samples/pic_programmer.lcsc_map.json`（39 条）与 `reports/pic_programmer_partno_evidence.json`；`src/partno.py` 注入 `Component.lcsc/mpn`，S 维按真实现货率 `35×39/56=24.4` 计分，不硬凑 35.0。v1.4 另生成 `docs/pic_programmer_partno_review.md` 列出 8 组真 MCP 候选与 2 组需明确型号/容量的待确认项；只有指挥端通过 `<stem>.lcsc_approval.json` 显式 `approved_by + reason` 批准后才注入，未批准一律保持无料号与 `unknown`。
+
+## 边界 9：工艺能力 profile 与 D30 一阶模型边界（v1.5 005）
+
+- 快照阈值严格对应 JLCPCB 能力页 2026-12-30 原文四档（1oz/2oz × 1-2L/4L+），
+  `sha256` 保证本地只读完整性，但**不提供密码学签名**：若同时改写阈值与
+  `sha256` 字段，等价于人工发布新快照；版本与哈希记入 CHANGELOG 供人工复核。
+- 钻孔 0.20mm 为常规不加价机械钻孔门槛，0.10mm 属加价极限；PTH 环宽取
+  原文绝对最小/推荐值，实际加价与拼版约束以板厂报价前 DFM 为准。
+- D30 的 IPC-2152 内层/多层散热修正系数（0.80 / 0.90）与微带/带状线差分耦合
+  系数（0.48 / 0.72）均为**一阶经验假设**（`assumed=True`），非场求解、非板厂
+  认证；高速/大电流板须以场求解器与板厂阻抗条/热仿真复核。

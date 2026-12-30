@@ -1,43 +1,80 @@
 {
   "source": "https://jlcpcb.com/capabilities/",
-  "fetched_at": "2026-12-30T09:53:42.543138+00:00",
+  "fetched_at": "2026-12-30T10:12:29.457454+00:00",
   "version": "2026-12-30",
-  "sha256": "bb34d46a71496445a354cf0d36605d434511ec141109d1c91cf62ad0a002462e",
-  "source_excerpt": "Min. track width and spacing (1 oz) 0.10 / 0.10 mm",
+  "source_excerpt": "Min. track width and spacing (1 oz) 0.10 / 0.10 mm (4 / 4 mil) 1- and 2-layer: 0.10 / 0.10 mm (4 / 4 mil) Multilayer: 0.09 / 0.09 mm",
+  "source_exact": {
+    "1oz_1-2L": {
+      "min_trace_width_mm": 0.1,
+      "min_trace_spacing_mm": 0.1,
+      "excerpt": "Min. track width and spacing (1 oz) 0.10 / 0.10 mm (4 / 4 mil) 1- and 2-layer: 0.10 / 0.10 mm (4 / 4 mil) Multilayer: 0.09 / 0.09 mm"
+    },
+    "1oz_4L+": {
+      "min_trace_width_mm": 0.09,
+      "min_trace_spacing_mm": 0.09,
+      "excerpt": "Min. track width and spacing (1 oz) 0.10 / 0.10 mm (4 / 4 mil) 1- and 2-layer: 0.10 / 0.10 mm (4 / 4 mil) Multilayer: 0.09 / 0.09 mm"
+    },
+    "2oz_1-2L": {
+      "min_trace_width_mm": 0.16,
+      "min_trace_spacing_mm": 0.16,
+      "excerpt": "Min. track width and spacing (2 oz) 0.16 / 0.16 mm (6.5 / 6.5 mil) 2-layer: 0.16 / 0.16 mm (6.5 / 6.5 mil) Multilayer: 0.15 / 0.15 mm"
+    },
+    "2oz_4L+": {
+      "min_trace_width_mm": 0.15,
+      "min_trace_spacing_mm": 0.15,
+      "excerpt": "Min. track width and spacing (2 oz) 0.16 / 0.16 mm (6.5 / 6.5 mil) 2-layer: 0.16 / 0.16 mm (6.5 / 6.5 mil) Multilayer: 0.15 / 0.15 mm"
+    }
+  },
   "update_policy": "仅人工执行本脚本时联网刷新；运行时只读快照，绝不自动更新",
   "profiles": [
     {
       "source": "https://jlcpcb.com/capabilities/",
       "version": "2026-12-30",
-      "fetched_at": "2026-12-30T09:53:42.543138+00:00",
+      "fetched_at": "2026-12-30T10:12:29.457454+00:00",
       "name": "JLCPCB_FR4_1oz_1-2L",
       "min_trace_width_mm": 0.1,
       "min_trace_spacing_mm": 0.1,
       "min_drill_diameter_mm": 0.2,
       "min_annular_ring_mm": 0.18,
-      "derivation": "page_exact"
+      "derivation": "page_exact",
+      "source_excerpt": "Min. track width and spacing (1 oz) 0.10 / 0.10 mm (4 / 4 mil) 1- and 2-layer: 0.10 / 0.10 mm (4 / 4 mil) Multilayer: 0.09 / 0.09 mm"
     },
     {
       "source": "https://jlcpcb.com/capabilities/",
       "version": "2026-12-30",
-      "fetched_at": "2026-12-30T09:53:42.543138+00:00",
+      "fetched_at": "2026-12-30T10:12:29.457454+00:00",
       "name": "JLCPCB_FR4_1oz_4L+",
-      "min_trace_width_mm": 0.1,
-      "min_trace_spacing_mm": 0.1,
+      "min_trace_width_mm": 0.09,
+      "min_trace_spacing_mm": 0.09,
       "min_drill_diameter_mm": 0.2,
       "min_annular_ring_mm": 0.2,
-      "derivation": "page_exact"
+      "derivation": "page_exact",
+      "source_excerpt": "Min. track width and spacing (1 oz) 0.10 / 0.10 mm (4 / 4 mil) 1- and 2-layer: 0.10 / 0.10 mm (4 / 4 mil) Multilayer: 0.09 / 0.09 mm"
     },
     {
       "source": "https://jlcpcb.com/capabilities/",
       "version": "2026-12-30",
-      "fetched_at": "2026-12-30T09:53:42.543138+00:00",
+      "fetched_at": "2026-12-30T10:12:29.457454+00:00",
       "name": "JLCPCB_FR4_2oz_1-2L",
+      "min_trace_width_mm": 0.16,
+      "min_trace_spacing_mm": 0.16,
+      "min_drill_diameter_mm": 0.25,
+      "min_annular_ring_mm": 0.254,
+      "derivation": "page_exact",
+      "source_excerpt": "Min. track width and spacing (2 oz) 0.16 / 0.16 mm (6.5 / 6.5 mil) 2-layer: 0.16 / 0.16 mm (6.5 / 6.5 mil) Multilayer: 0.15 / 0.15 mm"
+    },
+    {
+      "source": "https://jlcpcb.com/capabilities/",
+      "version": "2026-12-30",
+      "fetched_at": "2026-12-30T10:12:29.457454+00:00",
+      "name": "JLCPCB_FR4_2oz_4L+",
       "min_trace_width_mm": 0.15,
       "min_trace_spacing_mm": 0.15,
       "min_drill_diameter_mm": 0.25,
-      "min_annular_ring_mm": 0.2,
-      "derivation": "derived_from_1oz_x1.5"
+      "min_annular_ring_mm": 0.254,
+      "derivation": "page_exact",
+      "source_excerpt": "Min. track width and spacing (2 oz) 0.16 / 0.16 mm (6.5 / 6.5 mil) 2-layer: 0.16 / 0.16 mm (6.5 / 6.5 mil) Multilayer: 0.15 / 0.15 mm"
     }
-  ]
+  ],
+  "sha256": "5405c818c97614aac971a002761d3c9095368fec561868629f707790f3109bea"
 }

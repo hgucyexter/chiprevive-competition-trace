@@ -43,6 +43,26 @@
 - 离线 FallbackLLM 模式逐字节一致；真实 LLM 输出单独标注
 - 新增边界 6（`docs/known_boundaries.md`）：本机已注入真实 LLM/LCSC 凭证时直接跑离线套件会触达真实服务并导致 C14 桩冲突，须在子进程清除凭证后执行；同步更新 `docs/runbook.md` 验收清单为 9 套件 143 用例
 
+## v1.5（2026-12-30，005：能力快照只读基线与 D30 完整落地）
+
+### 1. 能力快照只读基线（004-2 复核与修复）
+
+- `scripts/fetch_capabilities.py`：重新解析 JLCPCB 能力页原文的 **1oz/2oz × 1-2L/4L+** 四组最小线宽/间距（0.10/0.10、0.09/0.09、0.16/0.16、0.15/0.15 mm），写入 `source_exact` 与逐档 `source_excerpt`，全部标 `derivation='page_exact'`；快照 `sha256` 改为对「除 sha256 自身外全部快照内容」做规范序列化哈希（原先只覆盖 `profiles`，元信息篡改不被发现）。
+- `src/process_capability/rules.py`：内置常量同步为 4 档原文值并新增 `JLCPCB_MULTILAYER_2OZ`；`load_snapshot` 全文件 sha256 + 结构校验，篡改阈值/原文/更新策略/sha256、坏 JSON、空 profiles 一律返回 `{}` 回退内置；`select_profile` 改为层数+铜厚双维度精确匹配，修复 `select_profile(4,'2oz')` 错选 `2oz_1-2L` 档；`snapshot_info` 增加 `source_exact`/`profiles_count`/`integrity`。
+- `src/orchestrator.py`、`app/backend.py`：报告新增 `capability_snapshot` 字段，显式披露实际生效快照的 source/version/fetched_at/sha256/integrity，运行时只读、不联网、不自动更新。
+
+**口径变更（显式列出，无静默改断言）**：默认评估档 `JLCPCB_FR4_1oz_1-2L` 仍为 0.10/0.10 mm（默认档与 `pic_programmer` 真 API 评分数值不变）；另三档由推算/保守值校正为页面原文：`1oz_4L+` 0.10→0.09、`2oz_1-2L` 0.15→0.16、`2oz_4L+` 新增 0.15，2oz PTH 环宽 0.20→0.254。原因：原 2oz 档比板厂原文宽松 0.01mm，会误判 0.15mm 线宽可制造；原 4 层 2oz 无对应档会错选 1-2L 门槛。既有 264 项断言全绿，无需改动。
+
+### 2. D30 完整矩阵与载流/阻抗联立（004-3 补全）
+
+- `src/solver.py`：新增 `ipc2152_full_matrix()` 输出完整 8 组（1oz/2oz × 外层/内层 × 1-2L/4L+）；新增 `_width_for_impedance()` 与 `solve_stackup_constraints()`，将 IPC-2152 反解线宽与叠层单端/差分阻抗联立，给出共同可行线宽或如实报冲突诊断，全部标注 `assumed=True`。
+- `src/experts/board_experts.py`：`StackupImpedanceExpert` 在 `metrics` 输出 `ipc2152_full_matrix`、`stackup_co_design`，并在 `stackup_manufacturability` 附加 `snapshot_sha256`、`page_exact_key`、`page_exact_limit`、`page_exact_ok`；原文极限不满足时记 `D30-01` 警告。
+
+### 3. 护栏
+
+- 新增 `tests/test_v15.py` 20 项（全文件 sha256、6 类篡改回退、4 档精确选档、报告披露、8 组矩阵单调性、载流/阻抗可行与冲突两态、专家层原文极限联动）；`tests/run_all.py` 由 12 套件 264 项扩为 **13 套件 284 项**，0 处既有断言改动。
+- 确定性两遍逐字节一致；变异 10/10 KILLED；Node 2 夹具 `0 error/0 warning`；卫生扫描 0 命中、零第三方依赖。
+
 ## v1.4（2026-12-30，指挥单 004 未完成任务收口）
 
 ### 1. 004-1 S 维非采购件口径与显式审批机制

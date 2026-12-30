@@ -225,6 +225,109 @@ def stackup_impedance(width_mm: float, gap_mm: float, layers: int,
     }
 
 
+def ipc2152_full_matrix(width_mm: float, rise_c: float = 10.0) -> dict:
+    """完整 8 组 IPC-2152 载流矩阵：1oz/2oz × 外层/内层 × 1-2L/4L+。
+
+    与 ipc2152_capacity_matrix 同系数口径，同时给出 1-2L 与 4L+ 两档层数，
+    便于层数/铜厚选型横向比较；全部标注 assumed。
+    """
+    out = {}
+    for group, layers in (('1-2L', 2), ('4L+', 4)):
+        for oz, cu in ((1, 35.0), (2, 70.0)):
+            base = ipc2152_capacity(width_mm, cu, rise_c)
+            for outer in (True, False):
+                factor = ipc2152_matrix_factor(layers, outer)
+                key = f'{group}_{oz}oz_{"outer" if outer else "inner"}'
+                out[key] = {
+                    'layers_group': group, 'layers': layers,
+                    'copper_oz': oz, 'copper_um': cu, 'outer': outer,
+                    'current_a': round(base * factor, 3),
+                    'base_a': round(base, 3),
+                    'thermal_factor': round(factor, 3),
+                    'assumed': True,
+                    'model': 'IPC-2152 查表插值 × 一阶层叠/铜厚散热系数（assumed）',
+                }
+    return out
+
+
+def _width_for_impedance(target_ohm: float, gap_mm: float, layers: int,
+                         height_mm: float, dielectric: float,
+                         copper_um: float, key: str = 'z0_ohm') -> float:
+    """单调二分反解达到目标单端/差分阻抗所需线宽（mm）。"""
+    lo, hi = 0.005, 20.0
+    for _ in range(60):
+        mid = (lo + hi) / 2.0
+        val = stackup_impedance(mid, gap_mm, layers, height_mm,
+                                dielectric, copper_um)[key]
+        if val > target_ohm:
+            lo = mid
+        else:
+            hi = mid
+    return round(hi, 4)
+
+
+def solve_stackup_constraints(current_a: float, layers: int,
+                              copper_um: float, rise_c: float,
+                              dielectric_height_mm: float,
+                              dielectric: float = 4.4,
+                              gap_mm: float = 0.2,
+                              target_z0: float = None,
+                              target_zdiff: float = None,
+                              outer: bool = True) -> dict:
+    """载流反解线宽与叠层单端/差分阻抗联动校核（一阶闭式，全标 assumed）。
+
+    返回：载流最小线宽、阻抗目标线宽、共同可行线宽与冲突说明；
+    若载流要求更宽导致阻抗偏低（或反之），明确给出不可同时满足的诊断，
+    不臆造"二者都达标"的结论。
+    """
+    w_cur = required_width_ipc2152(current_a, layers, rise_c,
+                                   copper_um, outer)
+    w_imp = {}
+    for key, target in (('z0_ohm', target_z0), ('zdiff_ohm', target_zdiff)):
+        if target is not None and target > 0:
+            w_imp[key] = _width_for_impedance(
+                float(target), gap_mm, layers, dielectric_height_mm,
+                dielectric, copper_um, key)
+    at_current = stackup_impedance(w_cur, gap_mm, layers,
+                                   dielectric_height_mm, dielectric, copper_um)
+    if w_imp:
+        w_need = max([w_cur] + list(w_imp.values()))
+        at_need = stackup_impedance(w_need, gap_mm, layers,
+                                    dielectric_height_mm, dielectric, copper_um)
+        cap_at_need = ipc2152_capacity(w_need, copper_um, rise_c) * (
+            ipc2152_matrix_factor(layers, outer))
+        target_match = True
+        for key, target in (('z0_ohm', target_z0), ('zdiff_ohm', target_zdiff)):
+            if target is not None and abs(at_need[key] - float(target)) > 0.5:
+                target_match = False
+        feasible = (cap_at_need >= current_a - 1e-3 and target_match)
+        conflict = '' if feasible else (
+            f'载流最小线宽 {w_cur:g}mm 与阻抗目标线宽 '
+            f'{", ".join(f"{k}={v:g}mm" for k, v in w_imp.items())} 冲突：'
+            f'按 {w_need:g}mm 时载流 {cap_at_need:.3f}A / '
+            f'Z0={at_need["z0_ohm"]:g}Ω / Zdiff={at_need["zdiff_ohm"]:g}Ω，'
+            '需调叠层介质厚度、线距或目标阻抗')
+    else:
+        w_need, at_need, cap_at_need, feasible, conflict = (
+            w_cur, at_current, current_a, True, '')
+    return {
+        'assumed': True,
+        'layers': layers, 'copper_um': copper_um, 'rise_c': rise_c,
+        'current_a': current_a,
+        'min_width_current_mm': w_cur,
+        'width_for_impedance_mm': w_imp,
+        'suggested_width_mm': w_need,
+        'capacity_at_suggested_a': round(cap_at_need, 3),
+        'z0_at_current_ohm': at_current['z0_ohm'],
+        'zdiff_at_current_ohm': at_current['zdiff_ohm'],
+        'z0_at_suggested_ohm': at_need['z0_ohm'],
+        'zdiff_at_suggested_ohm': at_need['zdiff_ohm'],
+        'feasible': feasible,
+        'conflict': conflict,
+        'model': 'IPC-2152 反解线宽 + 一阶微带/带状线阻抗联立（assumed，需场求解确认）',
+    }
+
+
 if __name__ == '__main__':
     print('1oz 铜厚:', oz_to_um(1), 'µm =', round(um_to_mil(oz_to_um(1)), 2), 'mil')
     print()
