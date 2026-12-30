@@ -21,9 +21,12 @@ from docgen import DocGenerator     # noqa: E402
 from repair import RepairEngine     # noqa: E402
 from experts import run_wishful     # noqa: E402
 from lcsc import LCSCSupply         # noqa: E402
+from partno import (load_partno_map, inject_partno,
+                    supply_from_verified_map)  # noqa: E402
 
 
-def run_pipeline(path: str, supply: dict = None, diagnostics=None) -> dict:
+def run_pipeline(path: str, supply: dict = None, diagnostics=None,
+                 partno_map: dict = None, use_sidecar: bool = True) -> dict:
     """端到端流水线；supply=None 保持手动注入语义不变。
 
     diagnostics 可选：外部（如自动查料阶段）产生的诊断事件，合并进报告，
@@ -35,13 +38,20 @@ def run_pipeline(path: str, supply: dict = None, diagnostics=None) -> dict:
             ir.diagnostics.record(event.code, event.message, event.source,
                                   event.line_no, event.context)
 
+    # 003-高2：注入已核对的真实立创编号 sidecar；未列入者保持无料号/unknown
+    mapping = (partno_map if partno_map is not None
+               else (load_partno_map(path) if use_sidecar else {}))
+    injected = inject_partno(ir, mapping, ir.diagnostics)
+    if supply is None and mapping:
+        supply = supply_from_verified_map(ir, mapping)
+
     initial = evaluate(ir, supply=supply)
     docs = DocGenerator().generate(ir)
     # D5：提质与评估同口径（supply 贯通）
     refinement = RepairEngine(supply=supply).refine(ir, supply=supply)
     final = evaluate(ir, supply=supply)
 
-    return {
+    report = {
         'project': ir.project.name,
         'initial': initial.to_dict(),
         'generated_documents': docs,
@@ -49,11 +59,21 @@ def run_pipeline(path: str, supply: dict = None, diagnostics=None) -> dict:
         'final': final.to_dict(),
         'diagnostics': ir.diagnostics.to_list(),
     }
+    if mapping:
+        report['partno'] = {
+            'source': 'verified_sidecar_mcp_snapshot',
+            'injected': injected,
+            'mapped_total': len(mapping),
+            'component_total': len(ir.components),
+        }
+    return report
 
 
 def run_auto_supply_pipeline(path: str, supply_client=None) -> dict:
     """解析 -> 自动查料 -> 流水线；无可用凭证时诚实降级并记入诊断。"""
     ir = read(path)
+    # 003-高2：先注入已核对的真实立创编号，再按真实编号实时查料
+    inject_partno(ir, load_partno_map(path), ir.diagnostics)
     client = supply_client if supply_client is not None else LCSCSupply(
         diagnostics=ir.diagnostics)
     if not client.available():
@@ -67,13 +87,23 @@ def run_auto_supply_pipeline(path: str, supply_client=None) -> dict:
 
 
 def run_multiagent_pipeline(path: str, supply: dict = None,
-                            context: dict = None) -> dict:
-    """D12：多 Agent 生产入口；产出 dag_layers + trace + critic_independent。"""
+                            context: dict = None, hitl=None,
+                            approve_geometry: bool = False) -> dict:
+    """D12 + 003-高1：多 Agent 生产入口；产出 dag_layers + trace + critic_independent。
+
+    approve_geometry 仅显式批准结构化几何提案写入内存 BoardIR（不物化 .eprj3），
+    仍须通过独立 Critic 与结构校验；默认安全策略 AutoDeny。
+    """
     from multiagent.orchestrator import MultiAgentOrchestrator
+    from mcp_gov.hitl import AutoApproveHITL
     ir = read(path)
-    orch = MultiAgentOrchestrator()
+    if hitl is None and approve_geometry:
+        hitl = AutoApproveHITL()
+    orch = MultiAgentOrchestrator(hitl=hitl)
     result = orch.refine(ir, context=context or {}, supply=supply)
     result['project'] = ir.project.name
+    result['geometry_approval'] = ('explicit:auto_approve_in_memory_ir'
+                                   if approve_geometry else 'safety_default:auto_deny')
     result['initial'] = evaluate(ir, supply=supply).to_dict()
     result['final'] = evaluate(ir, supply=supply).to_dict()
     result['diagnostics'] = ir.diagnostics.to_list() + orch.diagnostics.to_list()
@@ -99,6 +129,8 @@ def main():
                       help='自动查料：解析 -> 立创 MCP 查料 -> 流水线（无凭证诚实降级）')
     mode.add_argument('--multiagent', action='store_true',
                       help='多 Agent 编排：DAG + 独立 Critic + HITL + Trace')
+    ap.add_argument('--approve-geometry', action='store_true',
+                      help='显式批准结构化几何提案写入内存 IR（不物化 .eprj3，仍须 Critic 通过）')
     ap.add_argument('--current', type=float, default=2.0,
                     help='许愿模式假设的电源电流（A）')
     args = ap.parse_args()
@@ -109,7 +141,8 @@ def main():
             {'current_a': args.current, 'narrow_type': 'foc_drive',
              'specs': {'current_a': args.current}})
     elif args.multiagent:
-        report = run_multiagent_pipeline(args.project)
+        report = run_multiagent_pipeline(
+            args.project, approve_geometry=args.approve_geometry)
     elif args.auto_supply:
         report = run_auto_supply_pipeline(args.project)
     else:

@@ -237,3 +237,44 @@ hitl = CallbackHITL(lambda subject: confirm_with_engineer(subject))
 - [ ] 工作树无 `__pycache__` / `.git` / `_backup` / 临时文件
 - [ ] 无硬编码密钥、无 TODO/NotImplementedError（抽象基类除外）、无过期链接
 - [ ] 全新目录解压后复跑全部测试通过
+
+## 8. v1.3 新增：专家层可执行几何提案与已核对料号 sidecar
+
+### 8.1 专家层几何提案（003-高1）
+
+`LayoutExpert` 对实测低于 IPC-2221 阈值的电源网络产出结构化几何提案
+（`Proposal.payload={net, from_mm, to_mm, basis}`、`dimension='M'`、
+`dry_run=False`、稳定 `key`），与 `RepairEngine` D4 共用 `src/geometry.py`
+的 `apply_geometry_payload` / `geometry_validator` / `geometry_key`。
+
+- 默认安全策略为 `AutoDeny`：未显式批准时不写 IR，诊断记
+  `WRITE_DENIED_BY_HITL`。
+- 显式批准仅作用于**内存 BoardIR**（不物化 `.eprj3`），且仍须通过独立
+  Critic 与结构越界校验；CLI 开关：
+
+```bash
+python3 src/orchestrator.py data/samples/pic_programmer.kicad_pcb \
+  --multiagent --approve-geometry --report /tmp/ma.json
+```
+
+报告中的 `geometry_approval` 显式区分
+`safety_default:auto_deny` 与 `explicit:auto_approve_in_memory_ir`。
+真实写盘仍受 `CHIPREVIVE_ALLOW_REAL_WRITE=1` + `approved=True` 门控。
+
+### 8.2 已核对立创编号 sidecar（003-高2）
+
+工程同名 sidecar `<stem>.lcsc_map.json` 只载经真实立创 MCP 按
+「型号/参数 + THT 封装 + 现货」三项核对过的 `product_code`。
+`src/partno.py` 在解析后注入 `Component.lcsc/mpn`；`run_pipeline` 默认
+读取 sidecar 构造已核对快照 supply，`run_auto_supply_pipeline` 与桌面
+`app/backend.py` 则按真实编号逐件实时查料。未列入 sidecar 的器件保持
+无料号与 `unknown`，S 维按真实现货率计分，不硬凑满分。
+
+重新生成映射与证据（需本机 OAuth 凭据）：
+
+```bash
+python3 scripts/build_pic_partno_map.py
+```
+
+产物：`data/samples/pic_programmer.lcsc_map.json`、
+`reports/pic_programmer_partno_evidence.json`。

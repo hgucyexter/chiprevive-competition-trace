@@ -29,6 +29,8 @@ class Proposal:
     approved: bool = False
     dimension: str = ""
     key: str = ""
+    # 003-高1：可执行结构化几何载荷（net/from_mm/to_mm/basis）
+    payload: dict = field(default_factory=dict)
 
 
 @dataclass

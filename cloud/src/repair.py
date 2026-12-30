@@ -26,6 +26,8 @@ from multiagent.rollback import RollbackController
 from observability import Diagnostics
 import solver
 from experts.helpers import is_power_net
+from geometry import (apply_geometry_payload, geometry_key,
+                      geometry_validator)
 
 # 向后兼容：历史代码可能 from repair import DryRunWriter
 __all__ = ['DryRunWriter', 'RepairEngine', 'Change', 'RoundTrace',
@@ -34,9 +36,8 @@ __all__ = ['DryRunWriter', 'RepairEngine', 'Change', 'RoundTrace',
 
 def _change_key(dimension: str, target: str, from_mm: float, to_mm: float,
                 action: str = "") -> str:
-    """D24：稳定幂等键（dimension|target|from→to）。"""
-    raw = f"{dimension}|{target}|{from_mm}->{to_mm}|{action}"
-    return hashlib.sha256(raw.encode('utf-8')).hexdigest()[:16]
+    """D24：稳定幂等键（dimension|target|from→to），与专家层共用实现。"""
+    return geometry_key(dimension, target, from_mm, to_mm, action)
 
 
 @dataclass
@@ -150,23 +151,7 @@ class RepairEngine:
     # ---- 几何类：solver 实算目标线宽 + 独立 Critic 审查 ----
     def _apply_geometry(self, ir, change: Change) -> bool:
         """D4：把结构化几何变更真正写进 IR，供下一轮 M 重算。"""
-        p = change.payload or {}
-        net_name, to_mm = p.get('net'), p.get('to_mm')
-        if not net_name or not to_mm:
-            return False
-        to_mm = round(float(to_mm), 4)
-        for net in ir.nets:
-            if net.name == net_name:
-                net.min_width_mm = to_mm
-                # 同步更新 M 维线宽样本：替换该网络旧的最小线宽样本
-                widths = list(ir.manufacturing.trace_widths_mm)
-                old = float(p.get('from_mm') or 0.0)
-                if old and old in widths:
-                    widths.remove(old)
-                widths.append(to_mm)
-                ir.manufacturing.trace_widths_mm = sorted(widths)
-                return True
-        return False
+        return apply_geometry_payload(ir, change.payload)
 
     def _propose_circuit_changes(self, ir, round_no) -> List[Change]:
         # D4：优先按实测电源网络线宽生成可执行几何提案
@@ -185,8 +170,10 @@ class RepairEngine:
                     'net': net.name, 'from_mm': w, 'to_mm': need,
                     'basis': f'IPC-2221: {cur}A / {copper:g}um / ΔT{temp_rise:g}℃ → {need}mm',
                 }
-                verdict = self.critic_impl.review(json.dumps(payload,
-                                                             ensure_ascii=False))
+                payload_text = json.dumps(payload, ensure_ascii=False)
+                verdict = self.critic_impl.review(
+                    payload_text,
+                    validator=lambda text: geometry_validator(text, ir))
                 if not verdict.approved:
                     self.diagnostics.record(
                         'CRITIC_REJECTED_CHANGE',

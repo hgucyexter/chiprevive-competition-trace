@@ -46,3 +46,9 @@
 - **现象**：v1.1 `build_supply_map` 以 `comp.lcsc or comp.value or comp.ref` 作查询键，对 `pic_programmer.kicad_pcb`（63 器件、0 个 LCSC 编号）用 `10uF`/`7805` 等器件值模糊搜索并把首条现货判为 `instock`，得到 62/63 映射与虚高 S 分。v1.2 按 D6 收紧为只认真实料号（`lcsc`/`mpn`），`pic` 返回空映射、63 条 `UNRESOLVED_NO_PARTNO` 诊断，S 明细写「63 器件无料号，S 不可评」。
 - **触发条件**：工程器件未携带立创商城编号或明确 MPN。
 - **当前处理方式**：禁止用器件值查料，不把别人家的同值商品判成本工程现货；这是修 bug 不是能力退步，v1.1 报告中基于器件值模糊查料的 S 分与 RI 数字自 v1.2 起失效。需要真实 S 分时，须在工程中补全真实立创编号，或由调用方按 `ref` 键显式注入已核对的 supply 映射（D1 统一访问器支持两种键形态）。
+
+## 边界 8：样例真实料号 sidecar 的覆盖边界（v1.3 003-高2）
+
+- **现象**：`pic_programmer.kicad_pcb` 为老式 THT 参考设计，63 个器件中 25 个无法在不臆造的前提下确定立创编号：含糊占位型号（`PIC_8_PINS`、`PIC_18_PINS`、`24Cxx`、`SUPP28`、`SUPP40`、`CONN_1`、`CONN_2`、`JUMPER`、`SCHOTTKY`、`0`、`RV1=1K`），或精确封装无现货（`BAT43` DO-35 精确型号 C2969830 无货，SOD-123/323 贴片不冒充；`BC237`/`BC307` TO-92；`DB9` 母座直插）。
+- **触发条件**：对无料号工程求值 S 维或执行 `run_project` / `run_pipeline` / `run_auto_supply_pipeline`。
+- **当前处理方式**：`scripts/build_pic_partno_map.py` 用真实立创 MCP 按「型号/参数 + THT 封装 + 现货」三项核对，仅把 38/63 条通过者写入 `data/samples/pic_programmer.lcsc_map.json`（每条含 product_code、型号、封装、库存、查询依据，完整证据见 `reports/pic_programmer_partno_evidence.json`）；`src/partno.py` 注入 `Component.lcsc/mpn`，未列入者保持无料号与 `unknown`，S 维按真实现货率 `35×38/63=21.1` 计分，不硬凑 35.0。需要满级 S 分时须由指挥端确认剩余 25 个器件的具体型号/可接受封装变更。

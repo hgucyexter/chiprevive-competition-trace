@@ -43,6 +43,41 @@
 - 离线 FallbackLLM 模式逐字节一致；真实 LLM 输出单独标注
 - 新增边界 6（`docs/known_boundaries.md`）：本机已注入真实 LLM/LCSC 凭证时直接跑离线套件会触达真实服务并导致 C14 桩冲突，须在子进程清除凭证后执行；同步更新 `docs/runbook.md` 验收清单为 9 套件 143 用例
 
+## v1.3（2026-12-30，指挥单 003 高优先两项）
+
+### 1. 专家层可执行结构化几何提案（003-高1）
+
+| 改动文件 | 行为变化 | 验证 |
+|---|---|---|
+| `src/geometry.py`（新增） | 抽出 `apply_geometry_payload` / `geometry_validator` / `geometry_key`，供 `RepairEngine` 与专家层共用；validator 在 Critic 回退模型下仍强制结构/越界/网络存在校验 | V13-1…V13-7 |
+| `src/experts/base.py`、`src/experts/board_experts.py` | `Proposal` 增 `payload`；`LayoutExpert` 对实测低于 IPC-2221 阈值的电源网络产出可执行几何提案（`dimension='M'`、`dry_run=False`、稳定 `key`） | V13-3…V13-5 |
+| `src/multiagent/orchestrator.py` | 几何提案经独立 Critic + validator + HITL 批准后真实写内存 BoardIR，同步 M 维线宽样本并按真实前后 RI 记 trace；默认 `AutoDeny` 不变；幂等去重 | V13-8…V13-13 |
+| `src/orchestrator.py` | `run_multiagent_pipeline(..., hitl=None, approve_geometry=False)` 与 CLI `--approve-geometry`；报告显式记 `geometry_approval`；仅批准内存 IR，不物化 `.eprj3` | V13-14/V13-15 |
+
+### 2. 已核对真实立创编号 sidecar 与线上契约第 4 处补丁（003-高2）
+
+| 改动文件 | 行为变化 | 验证 |
+|---|---|---|
+| `scripts/build_pic_partno_map.py`（新增） | 真立创 MCP 按「型号/参数 + THT 封装 + 现货」三项核对，仅写入 38/63 条通过者到 `data/samples/pic_programmer.lcsc_map.json`，全量证据落 `reports/pic_programmer_partno_evidence.json` | 38/63 真核对，25 条未匹配诚实留空 |
+| `src/partno.py`（新增） | `load_partno_map` / `inject_partno` / `supply_from_verified_map`；只接受 C 开头真实编号与现货条目，未列入者保持 `unknown` | V13-16…V13-21 |
+| `src/orchestrator.py`、`app/backend.py` | `run_pipeline` 支持 sidecar 注入；`run_auto_supply_pipeline` 与桌面后端先注入真实编号再实时查料 | 离线快照 `pic` S=21.1（35×38/63，不虚增） |
+| `src/lcsc.py` | `_products` 兼容线上真实字段 `result.searchResult.items[].productVO`（v1.1 补丁只认 `productRecordList`），修复真查料 `instock` 判为 `unknown` 的问题 | 真查料 `C410695`/`C111887`/`C3058`/`C663569` 全部 `instock`；契约桩 14/14 |
+
+### 3. 口径变更
+
+本批**无既有测试断言改动**（0 处）；新增 `tests/test_v13.py` 25 项，
+`tests/run_all.py` 由 10 套件 214 项扩为 11 套件 **239** 项。
+边界 8 记录 25 个含糊/无现货器件不可臆造的原因；`docs/runbook.md` §8 增补操作说明。
+
+### 4. v1.3 实测证据
+
+- 离线确定性：全量 11 套件 239/239；`pic` 快照 RI 59.1→84.1、S=21.1（35×38/63）。
+- 桌面真 API 端到端（2026-12-30 17:39–17:40，DeepSeek + 立创 MCP，86s）：
+  38 个真实料号逐件实时查料**全部 `instock`**，25 个无料号诚实
+  `UNRESOLVED_NO_PARTNO`；`real_api={'llm': True, 'lcsc': True}`；
+  4 个真文档落盘；RI **59.1→84.1（可直接复刻）**，S=21.1 不虚增；
+  报告 `D:\ChipRevive\data\reports\20261230_174057_pic_programmer.json/.md`。
+
 ## v1.2（2026-12-29，指挥单 002 满级回升）
 
 ### 1. P0 组 11 项（D1/D2/D4/D5/D6/D9/D10/D11/D13/D17/D24）

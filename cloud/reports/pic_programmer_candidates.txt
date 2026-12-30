@@ -1,0 +1,219 @@
+已落盘 38 组候选 -> reports/pic_programmer_candidates.json
+
+[C4] value=0 q= fp=Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm
+   (无候选 / 未查询)
+
+[C7,C6] value=100nF q=100nF fp=Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm
+   C1525 | CL05B104KO5NNNC | 0402 | 充足 | 6494700 | 100nF ±10% 16V
+   C5137467 | FCC0805B104K500DT | 0805 | 充足 | 3800600 | 100nF ±10% 50V
+   C3012381 | CSA0603X7R104K500JT | 0603 | 充足 | 5794600 | 100nF ±10% 50V
+   C55219016 | MPE104J100V0501 | 插件,P=5mm | 有货 | 6250 | 100nF ±5% 100V
+   C55219033 | MPP104J630V1001 | 插件,P=10mm | 充足 | 8095 | 100nF ±5% 630V
+
+[C1] value=100µF q=100uF fp=Capacitor_THT:CP_Axial_L18.0mm_D6.5mm_P25.00mm_Horizontal
+   C46550467 | MA35V100M6X8 | SMD,D6.3xL7.7mm | 充足 | 250005 | 100uF ±20% 35V
+   C46550415 | JVJ50V100M6X8 | SMD,D6.3xL7.7mm | 充足 | 356405 | 100uF ±20% 50V
+   C46550452 | PA100V100M10X12 | 插件,D10xL12.5mm | 充足 | 70498 | 100uF ±20% 100V
+   C46550402 | JVJ25V100M6x5 | SMD,D6.3xL5.4mm | 充足 | 312130 | 100uF ±20% 25V
+   C46550465 | MA25V100M6X6 | SMD,D6.3xL6mm | 充足 | 45665 | 100uF ±20% 25V
+
+[R1,R2,R3,R4...] value=10K q=10K fp=Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizont
+   C48997937 | 3296W-1-103 | 插件-3P,9.5x4.9mm | 充足 | 238880 | 10kΩ 500mW ±10%
+   C48997914 | 3362P-1-103 | 插件-3P,7x6.8mm | 充足 | 213645 | 10kΩ 500mW ±10%
+   C49241482 | 3266W-1-103 | 插件-3P,6.8x4.7mm | 充足 | 26989 | 10kΩ 500mW ±10%
+   C2906982 | FRC0603F1002TS | 0603 | 充足 | 8279100 | 厚膜电阻 10kΩ ±1% 100mW
+   C48997896 | JER33X-1-14 | SMD-3P,3.4x3.1mm | 充足 | 72990 | 10KΩ 150mW ±25%
+
+[C5] value=10nF q=10nF fp=Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm
+   C1589 | CL10B103KB8NNNC | 0603 | 充足 | 772100 | 10nF ±10% 50V
+   C55219029 | MPE103J630V0701 | 插件,P=7.5mm | 有货 | 6070 | 10nF ±5% 630V
+   C5137477 | FCC0603B103K500CT | 0603 | 充足 | 2755600 | 10nF ±10% 50V
+   C100042 | CC0603KRX7R9BB103 | 0603 | 充足 | 2841600 | 10nF ±10% 50V
+   C85973 | GRM1885C1H103JA01D | 0603 | 充足 | 557910 | 10nF ±5% 50V
+
+[R8] value=1K q=1K fp=Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizont
+   C48997938 | 3296W-1-102 | 插件-3P,9.5x4.9mm | 充足 | 34660 | 1kΩ 500mW ±10%
+   C2907002 | FRC0603F1001TS | 0603 | 充足 | 17929800 | 厚膜电阻 1kΩ ±1% 100mW
+   C21190 | 0603WAF1001T5E | 0603 | 充足 | 3597200 | 厚膜电阻 1kΩ ±1% 100mW
+   C48997897 | JER33X-1-13 | SMD-3P,3.4x3.1mm | 充足 | 38605 | 1KΩ 150mW ±25%
+   C49190452 | 3296W-1-102LF | 插件-3P,9.5x4.9mm | 充足 | 6285 | 1kΩ 500mW ±10%
+
+[RV1] value=1K q=1K fp=footprints:RV2X4
+   C48997938 | 3296W-1-102 | 插件-3P,9.5x4.9mm | 充足 | 34660 | 1kΩ 500mW ±10%
+   C2907002 | FRC0603F1001TS | 0603 | 充足 | 17929800 | 厚膜电阻 1kΩ ±1% 100mW
+   C21190 | 0603WAF1001T5E | 0603 | 充足 | 3597200 | 厚膜电阻 1kΩ ±1% 100mW
+   C48997897 | JER33X-1-13 | SMD-3P,3.4x3.1mm | 充足 | 38605 | 1KΩ 150mW ±25%
+   C49190452 | 3296W-1-102LF | 插件-3P,9.5x4.9mm | 充足 | 6285 | 1kΩ 500mW ±10%
+
+[D1] value=1N4004 q=1N4004 fp=Diode_THT:D_DO-35_SOD27_P12.70mm_Horizontal
+   C511070 | 1N4004-E3/54 | DO-41 | 充足 | 18520 | 通用型塑封整流器
+   C18199087 | 1N4004W | SOD-123FL | 充足 | 141650 | 400V 1A
+   C3058 | 1N4004 | DO-41 | 充足 | 49360 | 400V 1A
+   C727080 | 1N4004 | SMA(DO-214AC) | 有货 | 35100 | 400V 1A
+   C162734 | 1N4004W | SOD-123F | 充足 | 69100 | 400V 1A
+
+[R9,R20,R19] value=2.2K q=2.2K fp=Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizont
+   C2907005 | FRC0603F2201TS | 0603 | 充足 | 2718400 | 厚膜电阻 2.2kΩ ±1% 100mW
+   C4190 | 0603WAF2201T5E | 0603 | 充足 | 1193600 | 厚膜电阻 2.2kΩ ±1% 100mW
+   C25879 | 0402WGF2201TCE | 0402 | 充足 | 2654900 | 厚膜电阻 2.2kΩ ±1% 62.5mW
+   C2906865 | FRC0402F2201TS | 0402 | 充足 | 3080800 | 厚膜电阻 2.2kΩ ±1% 62.5mW
+   C2907234 | FRC0805F2201TS | 0805 | 充足 | 1892200 | 厚膜电阻 2.2kΩ ±1% 125mW
+
+[R18] value=220 q=220 fp=Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizont
+   C46550464 | MA25V220M6X8 | SMD,D6.3xL7.7mm | 充足 | 130550 | 220uF ±20% 25V
+   C20069136 | BC856B | SOT-23 | 充足 | 182300 | hFE:220-475，丝印:3B PNP 电流:0.1A 电压:65V
+   C46550411 | JVJ35V220M6X8 | SMD,D6.3xL7.7mm | 充足 | 148145 | 220uF ±20% 35V
+   C46641168 | SMD1812-200-30 | 1812 | 充足 | 22155 | 30V 2A
+   C46550404 | JVJ25V220M6X8 | SMD,D6.3xL7.7mm | 充足 | 236580 | 220uF ±20% 25V
+
+[C9] value=220nF q=220nF fp=Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm
+   C5378 | CL21B224KBFNNNE | 0805 | 充足 | 130850 | 220nF ±10% 50V
+   C55219021 | MPP224J400V1001 | 插件,P=10mm | 充足 | 7260 | 220nF ±5% 400V
+   C55219035 | MPP224J630V1001 | 插件,P=10mm | 有货 | 4815 | 220nF ±5% 630V
+   C64705 | CL10B224KB8NNNC | 0603 | 充足 | 633980 | 220nF ±10% 50V
+   C5159775 | GRM155R61H224KE01D | 0402 | 充足 | 301500 | 220nF ±10% 50V
+
+[C2] value=220uF q=220uF fp=Capacitor_THT:CP_Axial_L18.0mm_D6.5mm_P25.00mm_Horizontal
+   C46550464 | MA25V220M6X8 | SMD,D6.3xL7.7mm | 充足 | 130550 | 220uF ±20% 25V
+   C46550411 | JVJ35V220M6X8 | SMD,D6.3xL7.7mm | 充足 | 148145 | 220uF ±20% 35V
+   C46550404 | JVJ25V220M6X8 | SMD,D6.3xL7.7mm | 充足 | 236580 | 220uF ±20% 25V
+   C46550417 | JVJ50V220M10X10 | SMD,D10xL10.5mm | 充足 | 40980 | 220uF ±20% 50V
+   C46550432 | PA35V220M6X12 | 插件,D6.3xL12mm | 充足 | 178045 | 220uF ±20% 35V
+
+[R17,R11] value=22K q=22K fp=Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizont
+   C2907015 | FRC0603F2202TS | 0603 | 充足 | 1087600 | 厚膜电阻 22kΩ ±1% 100mW
+   C31850 | 0603WAF2202T5E | 0603 | 充足 | 1265400 | 厚膜电阻 22kΩ ±1% 100mW
+   C2909337 | FRC0402F2202TS | 0402 | 充足 | 962600 | 厚膜电阻 22kΩ ±1% 62.5mW
+   C2907375 | FRC1206F2202TS | 1206 | 充足 | 304600 | 厚膜电阻 22kΩ ±1% 250mW
+   C25768 | 0402WGF2202TCE | 0402 | 充足 | 637300 | 厚膜电阻 22kΩ ±1% 62.5mW
+
+[C3] value=22uF/25V q=22uF/25V fp=Capacitor_THT:C_Axial_L12.0mm_D6.5mm_P20.00mm_Horizontal
+   C2895283 | RVT22UF25V67RV0047 | SMD,D5xL5.4mm | 有货 | 16480 | 22uF ±20% 25V
+   C5155340 | FZ22UF25V90RV0146 | SMD,D5xL5.7mm | 有货 | 5360 | 22uF ±20% 25V
+   C970663 | RVT1E220M0605 22UF 25V | SMD,D6.3xL5.4mm | 有货 | 940 | 22uF ±20% 25V
+
+[L1] value=22uH q=22uH fp=Inductor_THT:L_Radial_D7.8mm_P5.00mm_Fastron_07HCP
+   C55381757 | PNR4030-220-M | SMD,4x4mm | 有货 | 5890 | 22uH±20% 1.4A
+   C52196365 | GXDR1207-220MT | SMD,12.5x12.5mm | 有货 | 2490 | 屏蔽电感
+   C55381774 | PNR6045-220-M | SMD,6x6mm | 有货 | 2650 | 22uH±20% 2.2A
+   C55381766 | PNR5040-220-M | SMD,5x5mm | 有货 | 2100 | 22uH±20% 1.8A
+   C55381748 | PNR3015-220-M | SMD,3x3mm | 有货 | 1870 | 22uH±20% 0.68A
+
+[U1] value=24Cxx q=24C02 fp=Package_DIP:DIP-8_W7.62mm_Socket_LongPads
+   C83836 | M24C02-RMN6TP | SOIC-8 | 充足 | 174060 | 1Kbit和2Kbit串行I²C总线EEPROM
+   C688857 | AT24C02 | SOP-8 | 充足 | 137190 | 24C02 2Kbit电可擦除PROM
+   C6203 | AT24C02C-SSHM-T | SOIC-8 | 充足 | 113830 | 兼容I²C（两线制）的串行EEPROM
+   C5125083 | AD24C02 | SOT-23-5 | 充足 | 275470 | 2线I2C电可擦除EPROM256x8(2K bits)
+   C7562 | M24C02-WMN6TP | SOIC-8 | 充足 | 199975 | 1Kbit和2Kbit串行I²C总线EEPROM
+
+[R21,R14,R13,R12] value=470 q=470 fp=Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizont
+   C53462995 | SRG0630-470-M | SMD,7.4x6.6mm | 充足 | 11910 | 高电流功率电感器，无卤素，采用金属粉末磁芯材料，磁屏蔽低电磁干扰，高载流能力低磁芯损耗，符合RoHS标准
+   C49247583 | HMLV1206-470G | 1206 | 充足 | 16660 | 77V 800mJ
+   C46550413 | JVJ35V470M10X10 | SMD,D10xL10.5mm | 充足 | 123850 | 470uF ±20% 35V
+   C46550425 | PA50V470M10X17 | 插件,D10xL17mm | 充足 | 75801 | 470uF ±20% 50V
+   C49232909 | PA63V470M10X17 | 插件,D10xL17mm | 充足 | 24518 | 470uF ±20% 63V
+
+[R10] value=5,1K q=5,1K fp=Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizont
+   C49072893 | 14D751K | 插件,P=7.5mm | 充足 | 8625 | 1.24kV 158J
+   C49072878 | 20D751K | 插件,P=10mm | 充足 | 3625 | 1.24kV 260J
+   C49072896 | 10D151K | 插件,P=7.5mm | 充足 | 5905 | 250V 24J
+   C49072884 | 14D151K | 插件,P=7.5mm | 有货 | 2530 | 250V 47J
+   C49072905 | 10D751K | 插件,P=7.5mm | 有货 | 3135 | 1.24kV 75J
+
+[R15] value=6.2K q=6.2K fp=Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizont
+   C2907054 | FRC0603F6201TS | 0603 | 充足 | 583100 | 厚膜电阻 6.2kΩ ±1% 100mW
+   C2907275 | FRC0805F6201TS | 0805 | 充足 | 672800 | 厚膜电阻 6.2kΩ ±1% 125mW
+   C2907186 | FRC0603J622 TS | 0603 | 充足 | 777800 | 厚膜电阻 6.2kΩ ±5% 100mW
+   C4260 | 0603WAF6201T5E | 0603 | 充足 | 198000 | 厚膜电阻 6.2kΩ ±1% 100mW
+   C114631 | RC0603FR-076K2L | 0603 | 充足 | 590900 | 厚膜电阻 6.2kΩ ±1% 100mW
+
+[R16] value=62K q=62K fp=Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizont
+   C2907059 | FRC0603F6202TS | 0603 | 充足 | 287300 | 厚膜电阻 62kΩ ±1% 100mW
+   C37825 | 0402WGF6202TCE | 0402 | 充足 | 241600 | 厚膜电阻 62kΩ ±1% 62.5mW
+   C2933741 | FRC1206F6202TS | 1206 | 充足 | 74900 | 厚膜电阻 62kΩ ±1% 250mW
+   C22369902 | RCA0362KFLF | 0603 | 充足 | 193200 | 厚膜电阻 62kΩ ±1% 100mW
+   C2909375 | FRC0402F6202TS | 0402 | 充足 | 179700 | 厚膜电阻 62kΩ ±1% 62.5mW
+
+[U2] value=74HC125 q=74HC125 fp=Package_DIP:DIP-14_W7.62mm_LongPads
+   C52140399 | 74HC125D | SOP-14L | 充足 | 3530 | 带三态输出的四路缓冲器/线路驱动器
+   C5598 | 74HC125D,653 | SO-14 | 充足 | 245135 | 三态输出，四路缓冲器/线路驱动器
+   C5599 | 74HC125PW,118 | TSSOP-14 | 充足 | 80495 | 三态输出，四路缓冲器/线路驱动器
+   C132994 | SN74HC125PWR | TSSOP-14 | 充足 | 6930 | 三态输出，四路总线缓冲门
+   C546556 | 74HC125PW-Q100J | TSSOP-14 | 充足 | 9960 | 三态输出，四路缓冲器/线路驱动器
+
+[U3] value=7805 q=7805 fp=Package_TO_SOT_THT:TO-220-3_Horizontal_TabDown
+   C86206 | L7805ABD2T-TR | TO-263-2 | 充足 | 4770 | 5V 1.5A 35V
+   C2992391 | K7805-1000R3 | DIP,11.5x7.6mm | 充足 | 18063 | DC/DC电源模块-非隔离
+   C347289 | L7805CV(UMW) | TO-220 | 充足 | 59650 | 5V 1.2A 20V
+   C7394043 | L7805CDT(UMW) | TO-252 | 充足 | 36315 | 5V 1.2A 35V
+   C3795 | L7805CV-DG | TO-220 | 充足 | 193870 | 5V 1.5A 35V
+
+[D2,D3,D4,D5...] value=BAT43 q=BAT43 fp=Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal
+   C463439 | BAT43XV2 | SOD-523F | 充足 | 7590 | 电压:30V 电流:200mA
+   C7502693 | BAT43WS | SOD-323 | 有货 | 23700 | 电压:30V 电流:0.2A
+   C22466358 | BAT43W | SOD-123 | 有货 | 7500 | 电压:30V 电流:0.2A
+   C42395481 | BAT43WS | SOD-323 | 有货 | 42300 | 电压:30V 电流:200mA
+   C19167 | BAT43W | SOD-123 | 充足 | 36080 | 电压:30V 电流:200mA
+
+[Q1] value=BC237 q=BC237 fp=footprints:TO-92
+   C3034831 | BC237 | TO-92 | 无货 | 0 | NPN 电流:5A 电压:45V
+   C3201662 | BC237A | TO-92-3 | 无货 | 0 | BC237A
+   C5595497 | BC237B PBFREE | TO-92 | 无货 | 0 | BC237B PBFREE
+   C6982132 | RNF14FBC237R | 插件,D2.4xL6.4mm | 无货 | 0 | 金属膜电阻 237Ω ±1% 250mW
+   C5864224 | RNF12FBC237R | 插件,D2.8xL8.8mm | 无货 | 0 | 金属膜电阻 237Ω ±1% 500mW
+
+[Q3,Q2] value=BC307 q=BC307 fp=footprints:TO-92
+   C3825444 | MLX90374GVS-ABC-307-SP | DMP-4 | 无货 | 0 | MLX90374GVS-ABC-307-SP
+   C1688815 | 530BC307M200DG | SMD7050-6P | 无货 | 0 | 530BC307M200DG
+   C2028744 | 530BC307M200DGR | SMD7050-6P | 无货 | 0 | 307.2MHz 3.3V 方波
+
+[P101,P102,P103,P104...] value=CONN_1 q= fp=MountingHole:MountingHole_4.3mm_M4
+   (无候选 / 未查询)
+
+[P1] value=CONN_2 q= fp=TerminalBlock_Altech:Altech_AK300_1x02_P5.00mm_45-Degree
+   (无候选 / 未查询)
+
+[J1] value=DB9-FEMAL q= fp=Connector_Dsub:DSUB-9_Socket_Horizontal_P2.77x2.84mm_EdgePin
+   (无候选 / 未查询)
+
+[D9] value=GREEN-LED q=GREEN-LED fp=LED_THT:LED_D5.0mm
+   (无候选 / 未查询)
+
+[JP1] value=JUMPER q= fp=Jumper:SolderJumper-2_P1.3mm_Open_TrianglePad1.0x1.5mm
+   (无候选 / 未查询)
+
+[U4] value=LT1373 q=LT1373 fp=Package_DIP:DIP-8_W7.62mm_LongPads
+   C663573 | LT1373HVCS8#PBF | SO-8 | 有货 | 2 | 升压型 1.5A 2.7V~30V
+   C663576 | LT1373HVIS8#PBF | SOIC-8 | 充足 | 6700 | 降压型 1.5A 2.7V~30V
+   C663579 | LT1373IS8#PBF | SO-8 | 充足 | 7800 | 降压型 1.5A 2.7V~30V
+   C663580 | LT1373IS8#TRPBF | SO-8 | 充足 | 833 | 升压型 1.5A 2.7V~25V
+   C663570 | LT1373CS8#PBF | SO-8 | 充足 | 5000 | 降压型 1.5A 2.7V~25V
+
+[U5] value=PIC_18_PINS q= fp=Package_DIP:DIP-18_W7.62mm_Socket_LongPads
+   (无候选 / 未查询)
+
+[U6] value=PIC_8_PINS q= fp=Package_DIP:DIP-8_W7.62mm_Socket_LongPads
+   (无候选 / 未查询)
+
+[D8] value=RED-LED q=RED-LED fp=LED_THT:LED_D5.0mm
+   (无候选 / 未查询)
+
+[D10] value=SCHOTTKY q=SCHOTTKY fp=Diode_THT:D_DO-35_SOD27_P12.70mm_Horizontal
+   C7420365 | SS34 | SMA(DO-214AC) | 充足 | 2255600 | 电压:40V 电流:3A
+   C7420331 | B5819WS | SOD-323 | 充足 | 3993250 | 电压:40V 电流:1A
+   C7420333 | BAT54S | SOT-23 | 充足 | 716500 | 电压:30V 电流:200mA
+   C7420369 | SS54 | SMA(DO-214AC) | 充足 | 1998920 | 电压:40V 电流:5A
+   C7420367 | SS36 | SMA(DO-214AC) | 充足 | 383260 | 电压:60V 电流:3A
+
+[P2] value=SUPP28 q= fp=Package_DIP:DIP-28_W7.62mm_Socket_LongPads
+   (无候选 / 未查询)
+
+[P3] value=SUPP40 q= fp=footprints:40tex-Ell600
+   (无候选 / 未查询)
+
+[D12] value=YELLOW-LED q=YELLOW-LED fp=LED_THT:LED_D5.0mm
+   C913108 | LTST-C281KSKT | 0402 | 充足 | 16670 | Yellow LEDs
+   C913111 | LTST-C155KGJSKT | SMD-4P,3.2x2.7mm | 充足 | 4140 | Yellow, Green
+   C913093 | LTL-4251N | 插件,D=3mm | 有货 | 95 | Yellow LEDs
+   C473820 | MHT192JGCT | 0603 | 充足 | 110150 | 普绿/黄绿
+   C3028829 | MHT192DGCT | 0603 | 有货 | 35300 | 0603正贴黄绿色光

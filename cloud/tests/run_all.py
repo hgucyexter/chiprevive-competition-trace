@@ -31,6 +31,7 @@ MODULES = [
     ('test_lcsc_contract.py', 14),
     ('test_v11.py', 10),
     ('test_v12.py', 71),
+    ('test_v13.py', 25),
 ]
 
 

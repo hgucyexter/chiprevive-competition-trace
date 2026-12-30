@@ -12,6 +12,7 @@ from .base import Expert, Finding, Proposal          # noqa: E402
 from .helpers import (is_power_net, is_ground_net, is_connector,
                       estimate_board_size, board_area_mm2)               # noqa: E402
 from .registry import register                        # noqa: E402
+from geometry import geometry_key                     # noqa: E402
 import solver                                        # noqa: E402
 from observability.config import DEFAULTS, resolve   # noqa: E402
 
@@ -61,11 +62,41 @@ class LayoutExpert(Expert):
         # 电源走线线宽建议（默认假设经配置注入，C13/C14）
         cur = resolve(context, 'current_a', DEFAULTS.default_current_a)
         copper = resolve(context, 'copper_um', DEFAULTS.copper_um)
-        need = solver.required_width(cur, copper, DEFAULTS.temp_rise_c)
+        temp_rise = resolve(context, 'temp_rise_c', DEFAULTS.temp_rise_c)
+        need = round(solver.required_width(cur, copper, temp_rise), 3)
         r.metrics["recommend_power_width_mm"] = round(need, 2)
-        r.proposals.append(Proposal(
-            "电源网络按推荐线宽铺铜", "电源走线",
-            f"{cur}A 满足温升{DEFAULTS.temp_rise_c:g}℃需约 {need:.2f}mm", 0.8))
+
+        # 003-高1：对实测低于阈值的电源网络产出可执行结构化几何提案
+        # 与 RepairEngine D4 同口径：solver 实算 + 独立 Critic + HITL 后写内存 IR
+        executable = []
+        for net in ir.nets:
+            if not is_power_net(net.name):
+                continue
+            w = getattr(net, 'min_width_mm', 0.0) or 0.0
+            if w <= 0 or w >= need:
+                continue
+            basis = (f'IPC-2221: {cur}A / {copper:g}um / '
+                     f'ΔT{temp_rise:g}℃ → {need:g}mm')
+            payload = {'net': net.name, 'from_mm': w,
+                       'to_mm': need, 'basis': basis}
+            executable.append(Proposal(
+                f'电源网络 {net.name} 线宽 {w:g}→{need:g}mm',
+                net.name, basis, 0.8,
+                requires_human=True, dry_run=False,
+                dimension='M',
+                key=geometry_key('M', net.name, w, need),
+                payload=payload))
+        r.metrics["executable_geometry_proposals"] = len(executable)
+        if executable:
+            r.proposals.extend(executable)
+            r.findings.append(Finding(
+                "warning", "LAY-02",
+                f"{len(executable)} 条实测电源网络线宽低于 {need:g}mm 阈值",
+                "已产出结构化几何提案，须经独立 Critic 与 HITL 批准才写 IR"))
+        else:
+            r.proposals.append(Proposal(
+                "电源网络按推荐线宽铺铜", "电源走线",
+                f"{cur}A 满足温升{temp_rise:g}℃需约 {need:.2f}mm", 0.8))
 
         n_smt = sum(1 for c in ir.components if c.mount == "smt")
         r.metrics["smt_count"] = n_smt

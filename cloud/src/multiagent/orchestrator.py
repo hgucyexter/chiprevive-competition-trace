@@ -1,10 +1,12 @@
-"""多 Agent 编排器（D5/D10/D11/D12/D31 满级）：DAG 执行 + 步骤路由 + 真 Critic + HITL + 真实回滚。
+"""多 Agent 编排器（D5/D10/D11/D12/D31 + 003-高1）：DAG 执行 + 步骤路由 + 真 Critic + HITL + 真实回滚。
 
 按 DAG 分层执行：层内节点独立；专家分析为确定性代码（路由到
 deterministic_code）；写操作节点先经独立 Critic 复核，再经 HITL 审批，
-通过且非 dry_run 才由 Writer 落地；dry_run 只登记不审批；每轮快照，
-降分真实回滚；步骤 Trace 记录真实前后 RI。
+通过且非 dry_run 才由 Writer 落地；结构化几何提案在批准后真实写入内存
+BoardIR（不物化 .eprj3），供下一轮 M 维重算；dry_run 只登记不审批；
+每轮快照，降分真实回滚；步骤 Trace 记录真实前后 RI。
 """
+import json
 from typing import Any, Optional
 
 from scoring import evaluate
@@ -19,6 +21,7 @@ from .trace import TraceLog
 from mcp_gov.hitl import HITL, as_hitl
 from observability import Diagnostics
 from llm_client import get_llm
+from geometry import apply_geometry_payload, geometry_validator
 
 
 class MultiAgentOrchestrator:
@@ -42,6 +45,7 @@ class MultiAgentOrchestrator:
         self.diagnostics = diagnostics or Diagnostics()
         self._current_supply = None
         self._current_before = 0.0
+        self._submitted = set()
 
     def plan(self, ir):
         experts = build_registry()
@@ -59,15 +63,34 @@ class MultiAgentOrchestrator:
             before_step = evaluate(ir, supply=self._current_supply).ri
             result = expert.analyze(ir, context)
             for proposal in result.proposals:
+                # 003-高1：可执行结构化几何提案走载荷审查 + 确定性越界校验
+                is_geometry = (bool(proposal.payload)
+                               and proposal.dimension == 'M'
+                               and not proposal.dry_run)
+                if is_geometry:
+                    review_text = json.dumps(proposal.payload,
+                                             ensure_ascii=False)
+                    validator = lambda t: geometry_validator(t, ir)
+                else:
+                    review_text = (f"{proposal.action} | "
+                                   f"{proposal.target} | {proposal.basis}")
+                    validator = None
                 # D10：写操作前调用独立 Critic，未通过不得 apply
-                text = f"{proposal.action} | {proposal.target} | {proposal.basis}"
-                verdict = self.critic.review(text)
+                verdict = self.critic.review(review_text, validator=validator)
                 if not verdict.approved:
                     self.diagnostics.record(
                         'CRITIC_REJECTED_PROPOSAL',
                         '; '.join(verdict.issues) or '独立复核否决',
                         context=name)
                     continue
+                # D24：结构化几何提案幂等去重
+                if is_geometry and proposal.key:
+                    if proposal.key in self._submitted:
+                        self.trace.add(name, COMPUTE, role, before_step,
+                                       before_step, approved=None,
+                                       note='duplicate-skipped:' + proposal.action)
+                        continue
+                    self._submitted.add(proposal.key)
                 # D11：dry_run 只登记不审批；真实提案走审批 → 通过才写
                 if proposal.dry_run:
                     self.trace.add(name, COMPUTE, role, before_step,
@@ -85,12 +108,31 @@ class MultiAgentOrchestrator:
                                    note='denied:' + proposal.action)
                     continue
                 proposal.approved = True
-                self.writer.apply(proposal)
+                if is_geometry:
+                    if not apply_geometry_payload(ir, proposal.payload):
+                        self.diagnostics.record(
+                            'GEOMETRY_APPLY_FAILED',
+                            f'结构化几何提案未能命中 IR 网络: {proposal.target}',
+                            context=name)
+                        self.trace.add(name, COMPUTE, role, before_step,
+                                       before_step, approved=False,
+                                       note='geometry-apply-failed:' + proposal.action)
+                        continue
+                    self.writer.apply(proposal)
+                    # Writer 登记不改"已在内存 IR 生效"的真实语义；物化仍需显式开关
+                    proposal.dry_run = False
+                    self.diagnostics.record(
+                        'GEOMETRY_APPLIED_IN_IR',
+                        f'{proposal.action}（仅内存 IR，未物化 .eprj3）',
+                        context=name)
+                else:
+                    self.writer.apply(proposal)
                 writes += 1
                 after_step = evaluate(ir, supply=self._current_supply).ri
                 # D31：记录真实前后 RI，不再恒 0
+                note = ('IR_GEOMETRY_APPLIED:' if is_geometry else '') + proposal.action
                 self.trace.add(name, COMPUTE, role, before_step, after_step,
-                               approved=True, note=proposal.action)
+                               approved=True, note=note)
                 before_step = after_step
         return writes
 
@@ -99,6 +141,7 @@ class MultiAgentOrchestrator:
                supply: Optional[dict] = None) -> dict:
         context = context or {}
         self._current_supply = supply
+        self._submitted = set()
         dag = self.plan(ir)
         layers = dag.layers()
         start_ri = evaluate(ir, supply=supply).ri

@@ -131,13 +131,18 @@ class LCSCSupply:
 
     @classmethod
     def _products(cls, info):
-        """提取线上 search_components 的商品列表：result.searchResult.productRecordList[].productVO。"""
+        """提取线上 search_components 的商品列表。
+
+        线上真实契约（2026-12-30 实测）为 result.searchResult.items[].productVO；
+        兼容历史桩/旧版的 productRecordList 字段，不依赖单一字段名。
+        """
         if not isinstance(info, dict):
             return []
         res = info.get('result') or info
         sr = res.get('searchResult') if isinstance(res, dict) else None
         if isinstance(sr, dict):
-            return [x.get('productVO', x) for x in (sr.get('productRecordList') or [])]
+            rows = sr.get('items') or sr.get('productRecordList') or []
+            return [x.get('productVO', x) for x in rows]
         return []
 
     @classmethod
