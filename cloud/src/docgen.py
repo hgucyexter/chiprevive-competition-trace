@@ -1,9 +1,10 @@
 """文档逆向补全引擎（D2：真实正文落盘 + 事实自检）。
 
 从 Board IR 的结构化数据（器件/网络/层叠）反推生成工程文档草稿：
-README、BOM 说明、装配步骤、测试说明。真实 LLM 正文写入
-ir.documents.content，经事实自检后方可置位与落盘；落盘必经人审（D25）。
-即使在无 LLM 的回退模式，也用规则从 IR 提取真实事实，产出可用内容。
+README、BOM 说明、制造文件说明（FAB）、装配步骤、测试说明。真实 LLM 正文与
+确定性实测制造清单写入 ir.documents.content，经事实自检后方可置位与落盘；
+落盘必经人审（D25）。即使在无 LLM 的回退模式，也用规则从 IR 提取真实事实，
+产出可用内容。
 """
 import os
 import sys
@@ -46,6 +47,65 @@ def _fact_header(f) -> str:
             f"格式 {f['format'] or '未声明'}\n\n")
 
 
+def _fab_doc(ir) -> str:
+    """从 BoardIR 实测几何与只读工艺快照生成制造文件说明（FAB.md）。
+
+    诚实边界：这是制板参数与几何检验清单，不是 Gerber/Excellon 实体文件；
+    实体光绘/钻孔文件须由 EDA 导出，本引擎不伪装已生成。
+    """
+    from process_capability.m_score import POINTS
+    from process_capability.rules import default_profile, snapshot_info
+    feat = ir.manufacturing
+    prof = default_profile()
+    snap = snapshot_info()
+    rows = [
+        ('最小线宽', POINTS['trace_width'], feat.trace_widths_mm,
+         prof.min_trace_width_mm),
+        ('最小间距', POINTS['clearance'], feat.clearances_mm,
+         prof.min_trace_spacing_mm),
+        ('机械钻孔', POINTS['drill'], feat.hole_diameters_mm,
+         prof.min_drill_diameter_mm),
+        ('PTH 环宽', POINTS['annular_ring'], feat.annular_rings_mm,
+         prof.min_annular_ring_mm),
+    ]
+    lines = [
+        '# 制造文件与制板参数说明',
+        '',
+        _fact_header(_facts(ir)).rstrip(),
+        '',
+        '## 工艺档与来源',
+        f'- 工艺档：`{prof.name}`（版本 {prof.version}，来源 {prof.source}）',
+        f"- 快照完整性：`{snap.get('integrity', 'unknown')}`"
+        + (f"，sha256 `{snap.get('sha256', '')}`" if snap.get('sha256') else ''),
+        f'- 铜层数：{ir.stackup.layers}；铜厚声明：{ir.stackup.copper_weight or "未声明"}',
+        '',
+        '## 逐项几何检验（实测值 vs 门槛）',
+        '| 检验项 | 分值 | 实测样本数 | 实测最小值 (mm) | 门槛 (mm) | 判定 |',
+        '|---|---:|---:|---:|---:|---|',
+    ]
+    for label, pts, values, thr in rows:
+        if values:
+            mv = min(values)
+            bad = sum(1 for v in values if v < thr)
+            verdict = ('全部满足' if not bad else
+                       f'{bad}/{len(values)} 处违规（-{round(pts * bad / len(values), 1)}）')
+            lines.append(f'| {label} | {pts:g} | {len(values)} | {mv:.4g} | '
+                         f'{thr:g} | {verdict} |')
+        else:
+            lines.append(f'| {label} | {pts:g} | 0 | 无图元 | {thr:g} | '
+                         '未评估（0 分） |')
+    lines += [
+        '',
+        '## 交付边界（诚实披露）',
+        '- 本文件为制板参数与几何检验清单，依据 BoardIR 实测特征与只读工艺快照生成；'
+        '不含 Gerber/Excellon 光绘与钻孔实体文件，实体文件须由 EDA 导出，'
+        '本引擎不伪装已生成。',
+        '- 板框尺寸、拼板方式、阻抗条与最终铜厚以原始工程及板厂确认为准。',
+        '- 设计规则声明值仅作约束设置辅助证据，不与实测间距混算。',
+    ]
+    return '\n'.join(lines) + '\n'
+
+
 def fact_check(ir, content: dict) -> list:
     """文档事实自检：返回问题清单，空列表表示通过。"""
     issues = []
@@ -65,11 +125,24 @@ def fact_check(ir, content: dict) -> list:
             and not ln.startswith('|---')]
     if len(rows) != len(ir.components):
         issues.append(f'BOM 行数 {len(rows)} != 器件数 {len(ir.components)}')
+    fab = content.get('fab', '')
+    if fab:
+        for token in (f"{f['total']} 器件", f"{f['nets']} 网络",
+                      f"{f['layers']} 层板"):
+            if token not in fab:
+                issues.append(f'FAB 事实头缺少「{token}」')
+        feat = ir.manufacturing
+        for label, vals in (('最小线宽', feat.trace_widths_mm),
+                            ('最小间距', feat.clearances_mm),
+                            ('机械钻孔', feat.hole_diameters_mm),
+                            ('PTH 环宽', feat.annular_rings_mm)):
+            if vals and f'| {len(vals)} | {min(vals):.4g} |' not in fab:
+                issues.append(f'FAB {label} 样本数或最小值与 IR 不一致')
     return issues
 
 
 def persist(ir, out_dir: str, approved: bool = False) -> list:
-    """把 ir.documents.content 落盘为 4 个文件；未获人审批准不落盘。"""
+    """把 ir.documents.content 落盘为 5 个文件；未获人审批准不落盘。"""
     if not approved:
         return []
     content = getattr(ir.documents, 'content', {}) or {}
@@ -77,7 +150,7 @@ def persist(ir, out_dir: str, approved: bool = False) -> list:
     if issues:
         return []
     os.makedirs(out_dir, exist_ok=True)
-    files = {'readme': 'README.md', 'bom': 'BOM.md',
+    files = {'readme': 'README.md', 'bom': 'BOM.md', 'fab': 'FAB.md',
              'assembly': 'ASSEMBLY.md', 'test_note': 'TEST.md'}
     written = []
     for key, fname in files.items():
@@ -129,6 +202,7 @@ class DocGenerator:
         content = {
             'readme': _fact_header(f) + readme,
             'bom': _fact_header(f) + _bom_table(ir),
+            'fab': _fab_doc(ir),
             'assembly': _fact_header(f) + assembly,
             'test_note': _fact_header(f) + test,
         }
@@ -138,6 +212,7 @@ class DocGenerator:
             'status': '草稿，待人审',
             'readme': content['readme'],
             'bom_note': content['bom'],
+            'fab': content['fab'],
             'assembly': content['assembly'],
             'test_note': content['test_note'],
         }

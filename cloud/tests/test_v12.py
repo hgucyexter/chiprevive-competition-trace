@@ -193,8 +193,9 @@ def test_d2():
         files = persist(ir2, td, approved=True)
         names = sorted(os.path.basename(p) for p in files)
         readme = open(os.path.join(td, 'README.md'), encoding='utf-8').read()
-        check('D2-3 人审落盘 4 文件且事实头一致',
-              names == ['ASSEMBLY.md', 'BOM.md', 'README.md', 'TEST.md']
+        check('D2-3 人审落盘 5 文件且事实头一致（v1.6 显式口径变更：含 FAB.md）',
+              names == ['ASSEMBLY.md', 'BOM.md', 'FAB.md',
+                        'README.md', 'TEST.md']
               and f'{len(ir2.components)} 器件' in readme
               and f'{len(ir2.nets)} 网络' in readme
               and f'{ir2.stackup.layers} 层板' in readme)

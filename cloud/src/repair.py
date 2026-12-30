@@ -135,6 +135,9 @@ class RepairEngine:
         for key, label in [('readme', 'README'), ('bom', 'BOM'),
                           ('fab_files', '制造文件'), ('assembly', '装配说明'),
                           ('test_doc', '测试说明')]:
+            # 制造文件项须有真实 FAB 正文并通过事实自检，杜绝布尔位占位满分
+            if key == 'fab_files' and 'fab' not in (ir.documents.content or {}):
+                continue
             if not getattr(ir.documents, key):
                 setattr(ir.documents, key, True)
                 ch = Change(round_no, 'D', f'逆向补全{label}',

@@ -43,6 +43,27 @@
 - 离线 FallbackLLM 模式逐字节一致；真实 LLM 输出单独标注
 - 新增边界 6（`docs/known_boundaries.md`）：本机已注入真实 LLM/LCSC 凭证时直接跑离线套件会触达真实服务并导致 C14 桩冲突，须在子进程清除凭证后执行；同步更新 `docs/runbook.md` 验收清单为 9 套件 143 用例
 
+## v1.6（2026-12-30，006：D 维制造文件真实证据与满分披露口径）
+
+### 1. 问题与修复
+
+- 评委复核指出 `D=25`、`M=25` 满分须有公式与逐项证据，`C=13/15` 扣 2 分须说明。核查发现 `D` 维 `fab_files` 5 分原仅由 `src/repair.py::_apply_docs` 内存布尔置位，`src/docgen.py::persist` 只落盘 4 个 Markdown，没有第 5 项实体产出，属占位满分风险。
+- `src/docgen.py`：新增 `_fab_doc(ir)`，从 BoardIR 实测几何（线宽/间距/钻孔/PTH 环宽四类样本数与最小值）、只读工艺快照（`default_profile()`、`snapshot_info()`）确定性生成 `FAB.md`（制造文件与制板参数说明），并诚实披露「不含 Gerber/Excellon 实体文件，须由 EDA 导出，本引擎不伪装已生成」；`fact_check` 增加 `FAB` 事实头与四类样本数/最小值一致性校验；`persist` 改为落盘 5 个文件（含 `FAB.md`）；`generate()` 返回新增 `fab` 键。
+- `src/repair.py::_apply_docs`：`fab_files` 置位绑定 `'fab' in ir.documents.content`（且已通过事实自检），无真实正文则不置位、D 实得 20.0，绝不拿 5 分占位。
+
+### 2. 口径变更（显式列出，无静默改断言）
+
+| 测试 | 原断言 | 新断言 | 理由 |
+|---|---|---|---|
+| `tests/test_v12.py` D2-3 | `人审落盘 4 文件且事实头一致`，列表 `['ASSEMBLY.md','BOM.md','README.md','TEST.md']` | `人审落盘 5 文件且事实头一致（v1.6 显式口径变更：含 FAB.md）`，列表加入 `FAB.md` | D 维制造文件项由内存布尔置位改为真实 `FAB.md` 落盘 + 事实自检绑定，消除占位满分 |
+
+- 评分公式、各类分值、M 维与 C 维阈值均未改动；`pic_programmer` 真 API 终态 RI 仍为 98.0（D25/S35/M25/C13），但 D=25 现有 5 项可打开核对的实体文档支撑。
+
+### 3. 护栏与真 API 证据
+
+- 新增 `tests/test_v16.py` 6 项（FAB 正文/五文件落盘/篡改事实与实测值拒绝/无 FAB 正文 D=20/有正文 D=25/主线与桌面 core 逐字节一致）；`tests/run_all.py` 由 13 套件 284 项扩为 **14 套件 290 项**，主线与桌面版各 290/290、两次逐字节一致；变异 10/10 KILLED。
+- 桌面真 API 重跑（19:54:30–19:55:09）：`real_api={'llm': True, 'lcsc': True}`，56/56 实时 `instock`，5 个真文档落盘（`D:\ChipRevive\data\reports\20261230_195449_pic_programmer_docs\`），RI 73.0→98.0；报告 `D:\ChipRevive\data\reports\20261230_195509_pic_programmer.json/.md`。
+
 ## v1.5（2026-12-30，005：能力快照只读基线与 D30 完整落地）
 
 ### 1. 能力快照只读基线（004-2 复核与修复）
