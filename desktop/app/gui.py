@@ -143,7 +143,16 @@ class App:
                  font=('Microsoft YaHei UI', 9, 'bold')).pack(anchor='w')
         row = tk.Frame(proj, bg=PANEL)
         row.pack(fill='x', pady=(6, 0))
-        self.path_var = tk.StringVar(value=os.path.join(backend.SAMPLES, 'pic_programmer.kicad_pcb'))
+        last = os.path.join(backend.ROOT, 'data', 'last_project.txt')
+        default_path = os.path.join(backend.SAMPLES, 'pic_programmer.kicad_pcb')
+        if os.path.isfile(last):
+            try:
+                p = open(last, encoding='utf-8').read().strip()
+                if p and os.path.exists(p):
+                    default_path = p
+            except OSError:
+                pass
+        self.path_var = tk.StringVar(value=default_path)
         tk.Entry(row, textvariable=self.path_var, bg='#0e131c', fg=TEXT,
                  insertbackground=TEXT, relief='flat').pack(side='left', fill='x', expand=True, ipady=5)
         ttk.Button(row, text='浏览…', command=self._browse).pack(side='left', padx=6)
@@ -429,6 +438,13 @@ class App:
     def _on_project_loaded(self, data):
         self.pv = data['preview']
         self.path_var.set(data['path'])
+        try:
+            os.makedirs(os.path.join(backend.ROOT, 'data'), exist_ok=True)
+            with open(os.path.join(backend.ROOT, 'data', 'last_project.txt'),
+                      'w', encoding='utf-8') as f:
+                f.write(data['path'])
+        except OSError:
+            pass
         self.comps_raw = data['comps']
         self.comp_lcsc = {ref: pn for ref, _v, pn, _m, _n in data['comps'] if pn}
         self.comp_value = {ref: v for ref, v, _p, _m, _n in data['comps']}
