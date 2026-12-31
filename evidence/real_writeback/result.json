@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-31",
+  "tool": "lceda-pro 4.1.140 (CLI v41.2.1-jlc-sa-win-x64.6, bridge 4.1.140.8cc86230)",
+  "channel": "schematic Source API: eda.sch_SourcePrimitiveText.add -> eda.sch_SourceDocument.waitForPersistReady -> eda.sch_Document.waitForAllDocsConsistent",
+  "probe_project": "D:/迁移/文档/LCEDA-Pro/projects/chiprevive-eda-demo.eprj3 (copy of chiprevive-e2e.eprj3; original sample untouched)",
+  "session_id": "9648ffcf-f5ba-453e-954c-4baf6535bf60",
+  "project_id": "a62ac5c2882e2735762058bf5a88aa5d4e907b6565c43c6a0bebb6245402cb16",
+  "unapproved_call": {
+    "approved": false,
+    "result": "PermissionError: 未获得用户对真实写入的明确批准",
+    "written": false
+  },
+  "approved_call": {
+    "approved": true,
+    "submit": {
+      "ok": true,
+      "primitiveId": "038225152a0388ff",
+      "text_prefix": "ChipRevive-RW {\"action\": \"annotate_review_note\", ...}"
+    },
+    "persist": {
+      "ready": true,
+      "pendingDocs": []
+    },
+    "consistent": {
+      "consistent": true,
+      "timeout": false
+    }
+  },
+  "disk_check": {
+    "file": "sch/Schematic1/P1.esch2",
+    "primitiveId_in_file": true,
+    "chiprevive_rw_occurrences": 7,
+    "format_validate": {
+      "ok": true,
+      "error": 0,
+      "warning": 1,
+      "info": 1
+    }
+  },
+  "bug_fixed": "desktop/app/backend.py::real_eda_writeback used non-existent runner.waitForPersistReady()/waitForAllDocsConsistent(); fixed to runner({'method': ...}) protocol calls",
+  "not_claimed": [
+    "PCB 画布回写仍未打通，未作为可用通道",
+    "未自动下单/付费；未改动用户原始样例"
+  ]
+}

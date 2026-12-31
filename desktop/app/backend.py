@@ -322,6 +322,6 @@ def real_eda_writeback(session_id, project_id, operation, approved=False, log=pr
     log('[真实回写] submit: ' + json.dumps(operation, ensure_ascii=False)[:200])
     r1 = runner.submit(operation)
     log('[真实回写] submit 回执: ' + json.dumps(r1, ensure_ascii=False)[:300])
-    r2 = runner.waitForPersistReady()
-    r3 = runner.waitForAllDocsConsistent()
+    r2 = runner({'method': 'waitForPersistReady', 'timeout': 30.0})
+    r3 = runner({'method': 'waitForAllDocsConsistent', 'timeout': 60.0})
     return {'submit': r1, 'persist': r2, 'consistent': r3}

@@ -17,7 +17,7 @@
 - **目标用户**：想复刻开源硬件的开发者、开源硬件作者、小批量打样/教学团队、需要评估旧工程 salvage 价值的工程师。
 - **要解决的问题**：开源硬件平台上大量工程因**器件停产/缺料号、文档不全、可制造性未知**成为"看得见、做不出"的沉睡资产；传统 DRC 只回答"能不能造"，不回答"**能不能复刻、缺什么、怎么救、救完值多少**"。
 - **我们的答案**：ChipRevive 读入真实 PCB 工程（KiCad `.kicad_pcb` 与嘉立创 `.eprj3`），实时接立创商城 MCP 查料 + 真实大模型补文档 + 多 Agent 提修复提案，用可复刻性指数 **RI** 量化前后差距，并在人工审批门控下落盘生产文档与证据。
-- **与嘉立创 EDA 的关系**：解析 `.eprj3` 工程与 `.epcb2` 校验；通过官方 `lceda-pro` CLI runner 预留真实回写通道（当前可用的真实回写通道为原理图 Source API，需 `CHIPREVIVE_ALLOW_REAL_WRITE=1` + `approved=True` 双门控；PCB 画布回写未打通，如实披露）。
+- **与嘉立创 EDA 的关系**：解析 `.eprj3` 工程与 `.epcb2` 校验；通过官方 `lceda-pro` CLI runner 接真实回写通道——**原理图 Source API 已实测真实回写成功**（2026-12-31，人工批准 + 双门控，`persist ready=true`、`consistent=true`，官方 `format validate` 0 error，证据 `evidence/real_writeback/`）；PCB 画布回写仍未打通，如实披露。
 
 ---
 
@@ -30,8 +30,11 @@
 | **③ 迭代提质与多 Agent** | 13 个专家按 5 阶段 DAG；独立 Critic 结构化 JSON 裁决；HITL；可执行几何提案默认拒绝、显式批准仅写内存 IR | 许愿模式 13 专家；几何提案两态可复现；真实 Critic 拒绝 2 条提案 |
 | **④ 真实供应链** | 立创商城 MCP（OAuth 2.0 + PKCE，`mcp:invoke`）逐件实时查料；严格状态 `instock/alt/unknown/eol=0`，严禁用器件值猜料号 | **56/56 BOM 采购件实时 `instock`**，S=35.0；无凭证时诚实降级 S=0 |
 | **⑤ 双形态交付** | `cloud/` Python 标准库云端引擎（零第三方依赖）+ `desktop/` 桌面真应用（C 启动器 + tkinter GUI + 真实后端） | 同一引擎两种交付；桌面真实调用 API，不出假画面 |
+| **⑥ 嘉立创 EDA 真实回写（原理图 Source API）** | `lceda-pro` CLI 会话 + `real_eda_writeback()`：未批准拒绝；人工批准后真实写原理图并等持久化/一致性屏障 | 2026-12-31 实测 `primitiveId=038225152a0388ff` 落盘 `P1.esch2`，`persist ready=true`、`consistent=true`，官方校验 0 error；PCB 画布回写仍未打通 |
 
 ### 2.1 终态 RI 逐维证据（可复算）
+
+> **2026-12-31 真实 EDA 回写实测**：在 lceda-pro V4.1.140 可见会话中运行探针工程 `chiprevive-eda-demo.eprj3`，桌面后端 `real_eda_writeback()` 在**未批准**时抛 `PermissionError` 拒绝；**人工批准**后经原理图 Source API 真实写入审阅注记（`primitiveId=038225152a0388ff`），`persist ready=true`、`consistent=true`，且本次 `primitiveId` 已出现在落盘的 `P1.esch2` 中（`ChipRevive-RW` 注记共 7 处），官方 `format validate` **0 error**（1 warning / 1 info）。证据：`evidence/real_writeback/`（README、result.json、终端输出截图、原理图截图、`.esch2` 副本）。同时修复了 `desktop/app/backend.py::real_eda_writeback` 等待屏障调用 `LcedaRunner` 的真实缺陷。**PCB 画布回写仍未打通，不作为可用通道。**
 
 评分公式：`RI = D + S + M + C`（上限 25 / 35 / 25 / 15）。
 
@@ -66,7 +69,7 @@
 | G2 | 文档逆向补全并真实落盘 | 5/5 文件落盘（含 `FAB.md`），`DOC_FACT_MISMATCH=0` | 达成 |
 | G3 | 真实立创 MCP 供应链查料 | 56/56 实时 `instock`，S=35.0；非采购件 7 个排除 | 达成 |
 | G4 | 多 Agent 工作流与可执行几何提案 | 13 专家 5 阶段；默认 `auto_deny` / 显式批准仅写内存 IR | 达成 |
-| G5 | 独立 Critic + HITL + 真实回写门控 | `critic_independent=True`；双门控；不自动下单/付费 | 达成 |
+| G5 | 独立 Critic + HITL + 真实回写门控 | `critic_independent=True`；双门控；**2026-12-31 经批准真实回写原理图成功，未批准被拒**；不自动下单/付费 | 达成 |
 | G6 | 可制造性 M 维 + 只读工艺快照 | 四类实测零违规 coverage=1.0；四档 `page_exact`；6 类篡改回退 | 达成 |
 | G7 | D30 载流/阻抗联立（一阶） | 8 组矩阵 + 联立两态；系数 `assumed=True` | 达成（一阶） |
 | G8 | 可复现与质量护栏 | 14 套件 290/290、变异 10/10、Node 0 error；4 离线案例 + 1 真 API 案例 | 达成 |
@@ -200,7 +203,8 @@ chiprevive-competition-trace/
 | 5 个落盘文档快照（README/BOM/FAB/ASSEMBLY/TEST） | `evidence/real_api/docs_20261230_195449/` |
 | 未批准态对照（S=24.4，RI initial 62.4 / final 87.4） | `evidence/approval_off/20261230_180142_pic_programmer.json` / `.md` |
 | 料号审批候选与真 MCP 核对记录 | `evidence/partno/` |
-| 全仓校验和（36 项：dist 6 + docs 19 + evidence 11） | `evidence/SHA256SUMS.txt`（根目录执行 `sha256sum -c evidence/SHA256SUMS.txt`） |
+| **真实 EDA 原理图回写证据**（批准/拒绝两态、终端输出、原理图画面、`.esch2` 副本） | `evidence/real_writeback/` |
+| 全仓校验和（41 项：dist 6 + docs 19 + evidence 16） | `evidence/SHA256SUMS.txt`（根目录执行 `sha256sum -c evidence/SHA256SUMS.txt`） |
 | 历史版本包（不可变） | `dist/chiprevive_cloud_v1.1…v1.6_*.zip` |
 | 逐版本改动与口径变更（无静默改断言） | `docs/CHANGELOG.md` |
 | 自包含项目总览（全部 10 条边界与红线） | `docs/00_PROJECT_STATUS.md` |
@@ -226,7 +230,7 @@ chiprevive-competition-trace/
 1. **编辑器工程索引格式**：lceda-pro V4.1.140 文件夹工程索引为格式化 JSON，解析记 `EPRJ3_BAD_INDEX_VERSION` 诊断；不影响评分，容错解析并披露。
 2. **真 LLM 输出非逐字节一致**：确定性验收在无凭证隔离环境做（`FallbackLLM` 逐字节一致）；真 LLM 输出标注 `is_fallback=False`。
 3. **自动查料降级**：无 `LCSC_MCP_TOKEN` 时 S 记 0 并记 `LCSC_SUPPLY_UNAVAILABLE`，不伪装查到现货；不自动下单、不自动付费。
-4. **PCB 画布回写未打通**：lceda-pro V4.1.140 的保存产物与行式 codec 不兼容（`SCHEMA_REQUIRED`）；当前可用真实回写通道为原理图 Source API，PCB 画布回写如实不作为可用通道。
+4. **PCB 画布回写未打通**：lceda-pro V4.1.140 的保存产物与行式 codec 不兼容（`SCHEMA_REQUIRED`）；PCB 画布回写如实不作为可用通道。**2026-12-31 已实测打通原理图 Source API 真实回写**（真实写入审阅注记、落盘、官方校验 0 error，见 `evidence/real_writeback/`）；两块能力不同，不混为一谈。
 5. **样例板 KiCad 解析诊断**：`clearance`/`outline` 非数值产生 2 条 `KICAD_BAD_NUMBER`，容错解析、不阻断、不改输入。
 6. **离线测试须凭证隔离**：本机注入真实凭证时须在子进程清除 `LLM_*`/`LCSC_*`/`CHIPREVIVE_ALLOW_REAL_WRITE` 再跑离线套件（`cases/run_cases.py` 已自动处理）。
 7. **无料号工程 S 维诚实不可评**：只认真实 `lcsc`/`mpn`，无料号记 `UNRESOLVED_NO_PARTNO`。
