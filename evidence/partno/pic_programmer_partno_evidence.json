@@ -1,0 +1,1100 @@
+{
+  "sample": "pic_programmer.kicad_pcb",
+  "mapped_count": 39,
+  "unresolved_count": 24,
+  "evidence": {
+    "C1": {
+      "value": "100µF",
+      "footprint": "Capacitor_THT:CP_Axial_L18.0mm_D6.5mm_P25.00mm_Horizontal",
+      "query": "100uF 电解电容 插件",
+      "product_code": "C47344183",
+      "model": "ERG50V100M8X12",
+      "package": "插件,D8xL12mm",
+      "stock_status": "充足",
+      "stock_number": 135510,
+      "brand": "JIERR(捷而瑞)",
+      "product_url": "https://item.szlcsc.com/49556624.html",
+      "basis": "真 MCP search_components(100uF 电解电容 插件) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "C2": {
+      "value": "220uF",
+      "footprint": "Capacitor_THT:CP_Axial_L18.0mm_D6.5mm_P25.00mm_Horizontal",
+      "query": "220uF 电解电容 插件",
+      "product_code": "C47344177",
+      "model": "ERG25V220M6X11",
+      "package": "插件,D6.3xL11mm",
+      "stock_status": "充足",
+      "stock_number": 194930,
+      "brand": "JIERR(捷而瑞)",
+      "product_url": "https://item.szlcsc.com/49556618.html",
+      "basis": "真 MCP search_components(220uF 电解电容 插件) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "P101": {
+      "value": "CONN_1",
+      "footprint": "MountingHole:MountingHole_4.3mm_M4",
+      "query": "",
+      "status": "unresolved",
+      "reason": "型号/规格含糊，需指挥端确认具体料号: CONN_1"
+    },
+    "P102": {
+      "value": "CONN_1",
+      "footprint": "MountingHole:MountingHole_4.3mm_M4",
+      "query": "",
+      "status": "unresolved",
+      "reason": "型号/规格含糊，需指挥端确认具体料号: CONN_1"
+    },
+    "P103": {
+      "value": "CONN_1",
+      "footprint": "MountingHole:MountingHole_4.3mm_M4",
+      "query": "",
+      "status": "unresolved",
+      "reason": "型号/规格含糊，需指挥端确认具体料号: CONN_1"
+    },
+    "P104": {
+      "value": "CONN_1",
+      "footprint": "MountingHole:MountingHole_4.3mm_M4",
+      "query": "",
+      "status": "unresolved",
+      "reason": "型号/规格含糊，需指挥端确认具体料号: CONN_1"
+    },
+    "P105": {
+      "value": "CONN_1",
+      "footprint": "MountingHole:MountingHole_4.3mm_M4",
+      "query": "",
+      "status": "unresolved",
+      "reason": "型号/规格含糊，需指挥端确认具体料号: CONN_1"
+    },
+    "P106": {
+      "value": "CONN_1",
+      "footprint": "MountingHole:MountingHole_4.3mm_M4",
+      "query": "",
+      "status": "unresolved",
+      "reason": "型号/规格含糊，需指挥端确认具体料号: CONN_1"
+    },
+    "P3": {
+      "value": "SUPP40",
+      "footprint": "footprints:40tex-Ell600",
+      "query": "DIP-40 插座",
+      "product_code": "C2332",
+      "model": "IC座-40P",
+      "package": "DIP-40",
+      "stock_status": "充足",
+      "stock_number": 6438,
+      "brand": "BOOMELE(博穆精密)",
+      "product_url": "https://item.szlcsc.com/2706.html",
+      "basis": "真 MCP search_components(DIP-40 插座) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "U6": {
+      "value": "PIC_8_PINS",
+      "footprint": "Package_DIP:DIP-8_W7.62mm_Socket_LongPads",
+      "query": "",
+      "status": "unresolved",
+      "reason": "型号/规格含糊，需指挥端确认具体料号: PIC_8_PINS"
+    },
+    "U1": {
+      "value": "24Cxx",
+      "footprint": "Package_DIP:DIP-8_W7.62mm_Socket_LongPads",
+      "query": "",
+      "status": "unresolved",
+      "reason": "型号/规格含糊，需指挥端确认具体料号: 24Cxx"
+    },
+    "U4": {
+      "value": "LT1373",
+      "footprint": "Package_DIP:DIP-8_W7.62mm_LongPads",
+      "query": "LT1373 DIP-8",
+      "product_code": "C663569",
+      "model": "LT1373CN8#PBF",
+      "package": "PDIP-8",
+      "stock_status": "有货",
+      "stock_number": 1000,
+      "brand": "ADI(亚德诺)",
+      "product_url": "https://item.szlcsc.com/693069.html",
+      "basis": "真 MCP search_components(LT1373 DIP-8) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "P2": {
+      "value": "SUPP28",
+      "footprint": "Package_DIP:DIP-28_W7.62mm_Socket_LongPads",
+      "query": "DIP-28 插座",
+      "product_code": "C2874016",
+      "model": "IC254V-12-28-0743-P1524",
+      "package": "DIP-28",
+      "stock_status": "充足",
+      "stock_number": 1234,
+      "brand": "XFCN(兴飞)",
+      "product_url": "https://item.szlcsc.com/3078507.html",
+      "basis": "真 MCP search_components(DIP-28 插座) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "U5": {
+      "value": "PIC_18_PINS",
+      "footprint": "Package_DIP:DIP-18_W7.62mm_Socket_LongPads",
+      "query": "",
+      "status": "unresolved",
+      "reason": "型号/规格含糊，需指挥端确认具体料号: PIC_18_PINS"
+    },
+    "U2": {
+      "value": "74HC125",
+      "footprint": "Package_DIP:DIP-14_W7.62mm_LongPads",
+      "query": "74HC125N",
+      "product_code": "C54784455",
+      "model": "74HC125N-HX",
+      "package": "DIP-14",
+      "stock_status": "有货",
+      "stock_number": 170,
+      "brand": "ZHHXDZ(海芯电子)",
+      "product_url": "https://item.szlcsc.com/58217926.html",
+      "basis": "真 MCP search_components(74HC125N) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "D2": {
+      "value": "BAT43",
+      "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
+      "query": "BAT43 DO-35",
+      "status": "unresolved",
+      "reason": "精确 DO-35 无现货，不以 SOD-123/323 贴片冒充",
+      "candidates": [
+        {
+          "product_code": "C2969830",
+          "model": "BAT43",
+          "package": "DO-204AH",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C6750501",
+          "model": "BAT43-TR",
+          "package": "DO-35(DO-204AH)",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C6750493",
+          "model": "BAT43-TAP",
+          "package": "DO-35(DO-204AH)",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C22466358",
+          "model": "BAT43W",
+          "package": "SOD-123",
+          "stock_status": "有货",
+          "stock_number": 7200
+        },
+        {
+          "product_code": "C19167",
+          "model": "BAT43W",
+          "package": "SOD-123",
+          "stock_status": "充足",
+          "stock_number": 36080
+        }
+      ]
+    },
+    "D3": {
+      "value": "BAT43",
+      "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
+      "query": "BAT43 DO-35",
+      "status": "unresolved",
+      "reason": "精确 DO-35 无现货，不以 SOD-123/323 贴片冒充",
+      "candidates": [
+        {
+          "product_code": "C2969830",
+          "model": "BAT43",
+          "package": "DO-204AH",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C6750501",
+          "model": "BAT43-TR",
+          "package": "DO-35(DO-204AH)",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C6750493",
+          "model": "BAT43-TAP",
+          "package": "DO-35(DO-204AH)",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C22466358",
+          "model": "BAT43W",
+          "package": "SOD-123",
+          "stock_status": "有货",
+          "stock_number": 7200
+        },
+        {
+          "product_code": "C19167",
+          "model": "BAT43W",
+          "package": "SOD-123",
+          "stock_status": "充足",
+          "stock_number": 36080
+        }
+      ]
+    },
+    "D4": {
+      "value": "BAT43",
+      "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
+      "query": "BAT43 DO-35",
+      "status": "unresolved",
+      "reason": "精确 DO-35 无现货，不以 SOD-123/323 贴片冒充",
+      "candidates": [
+        {
+          "product_code": "C2969830",
+          "model": "BAT43",
+          "package": "DO-204AH",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C6750501",
+          "model": "BAT43-TR",
+          "package": "DO-35(DO-204AH)",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C6750493",
+          "model": "BAT43-TAP",
+          "package": "DO-35(DO-204AH)",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C22466358",
+          "model": "BAT43W",
+          "package": "SOD-123",
+          "stock_status": "有货",
+          "stock_number": 7200
+        },
+        {
+          "product_code": "C19167",
+          "model": "BAT43W",
+          "package": "SOD-123",
+          "stock_status": "充足",
+          "stock_number": 36080
+        }
+      ]
+    },
+    "D5": {
+      "value": "BAT43",
+      "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
+      "query": "BAT43 DO-35",
+      "status": "unresolved",
+      "reason": "精确 DO-35 无现货，不以 SOD-123/323 贴片冒充",
+      "candidates": [
+        {
+          "product_code": "C2969830",
+          "model": "BAT43",
+          "package": "DO-204AH",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C6750501",
+          "model": "BAT43-TR",
+          "package": "DO-35(DO-204AH)",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C6750493",
+          "model": "BAT43-TAP",
+          "package": "DO-35(DO-204AH)",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C22466358",
+          "model": "BAT43W",
+          "package": "SOD-123",
+          "stock_status": "有货",
+          "stock_number": 7200
+        },
+        {
+          "product_code": "C19167",
+          "model": "BAT43W",
+          "package": "SOD-123",
+          "stock_status": "充足",
+          "stock_number": 36080
+        }
+      ]
+    },
+    "D11": {
+      "value": "BAT43",
+      "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
+      "query": "BAT43 DO-35",
+      "status": "unresolved",
+      "reason": "精确 DO-35 无现货，不以 SOD-123/323 贴片冒充",
+      "candidates": [
+        {
+          "product_code": "C2969830",
+          "model": "BAT43",
+          "package": "DO-204AH",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C6750501",
+          "model": "BAT43-TR",
+          "package": "DO-35(DO-204AH)",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C6750493",
+          "model": "BAT43-TAP",
+          "package": "DO-35(DO-204AH)",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C22466358",
+          "model": "BAT43W",
+          "package": "SOD-123",
+          "stock_status": "有货",
+          "stock_number": 7200
+        },
+        {
+          "product_code": "C19167",
+          "model": "BAT43W",
+          "package": "SOD-123",
+          "stock_status": "充足",
+          "stock_number": 36080
+        }
+      ]
+    },
+    "D7": {
+      "value": "BAT43",
+      "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
+      "query": "BAT43 DO-35",
+      "status": "unresolved",
+      "reason": "精确 DO-35 无现货，不以 SOD-123/323 贴片冒充",
+      "candidates": [
+        {
+          "product_code": "C2969830",
+          "model": "BAT43",
+          "package": "DO-204AH",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C6750501",
+          "model": "BAT43-TR",
+          "package": "DO-35(DO-204AH)",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C6750493",
+          "model": "BAT43-TAP",
+          "package": "DO-35(DO-204AH)",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C22466358",
+          "model": "BAT43W",
+          "package": "SOD-123",
+          "stock_status": "有货",
+          "stock_number": 7200
+        },
+        {
+          "product_code": "C19167",
+          "model": "BAT43W",
+          "package": "SOD-123",
+          "stock_status": "充足",
+          "stock_number": 36080
+        }
+      ]
+    },
+    "D6": {
+      "value": "BAT43",
+      "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal",
+      "query": "BAT43 DO-35",
+      "status": "unresolved",
+      "reason": "精确 DO-35 无现货，不以 SOD-123/323 贴片冒充",
+      "candidates": [
+        {
+          "product_code": "C2969830",
+          "model": "BAT43",
+          "package": "DO-204AH",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C6750501",
+          "model": "BAT43-TR",
+          "package": "DO-35(DO-204AH)",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C6750493",
+          "model": "BAT43-TAP",
+          "package": "DO-35(DO-204AH)",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C22466358",
+          "model": "BAT43W",
+          "package": "SOD-123",
+          "stock_status": "有货",
+          "stock_number": 7200
+        },
+        {
+          "product_code": "C19167",
+          "model": "BAT43W",
+          "package": "SOD-123",
+          "stock_status": "充足",
+          "stock_number": 36080
+        }
+      ]
+    },
+    "J1": {
+      "value": "DB9-FEMAL",
+      "footprint": "Connector_Dsub:DSUB-9_Socket_Horizontal_P2.77x2.84mm_EdgePinOffset7.70mm_Housed_MountingHolesOffset9.12mm",
+      "query": "DB9 母头 直插 焊板",
+      "product_code": "C77831",
+      "model": "DS1034-09FUNSi44",
+      "package": "插件",
+      "stock_status": "充足",
+      "stock_number": 5646,
+      "brand": "CONNFLY",
+      "product_url": "https://item.szlcsc.com/78965.html",
+      "basis": "真 MCP search_components(DB9 母头 直插 焊板) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "Q3": {
+      "value": "BC307",
+      "footprint": "footprints:TO-92",
+      "query": "BC307 TO-92",
+      "status": "unresolved",
+      "reason": "候选中无同时满足型号/参数、THT 封装与现货的料号",
+      "candidates": [
+        {
+          "product_code": "C3825444",
+          "model": "MLX90374GVS-ABC-307-SP",
+          "package": "DMP-4",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C1688815",
+          "model": "530BC307M200DG",
+          "package": "SMD7050-6P",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C2028744",
+          "model": "530BC307M200DGR",
+          "package": "SMD7050-6P",
+          "stock_status": "无货",
+          "stock_number": 0
+        }
+      ]
+    },
+    "Q2": {
+      "value": "BC307",
+      "footprint": "footprints:TO-92",
+      "query": "BC307 TO-92",
+      "status": "unresolved",
+      "reason": "候选中无同时满足型号/参数、THT 封装与现货的料号",
+      "candidates": [
+        {
+          "product_code": "C3825444",
+          "model": "MLX90374GVS-ABC-307-SP",
+          "package": "DMP-4",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C1688815",
+          "model": "530BC307M200DG",
+          "package": "SMD7050-6P",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C2028744",
+          "model": "530BC307M200DGR",
+          "package": "SMD7050-6P",
+          "stock_status": "无货",
+          "stock_number": 0
+        }
+      ]
+    },
+    "Q1": {
+      "value": "BC237",
+      "footprint": "footprints:TO-92",
+      "query": "BC237 TO-92",
+      "status": "unresolved",
+      "reason": "候选中无同时满足型号/参数、THT 封装与现货的料号",
+      "candidates": [
+        {
+          "product_code": "C3034831",
+          "model": "BC237",
+          "package": "TO-92",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C3201662",
+          "model": "BC237A",
+          "package": "TO-92-3",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C5595497",
+          "model": "BC237B PBFREE",
+          "package": "TO-92",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C6982132",
+          "model": "RNF14FBC237R",
+          "package": "插件,D2.4xL6.4mm",
+          "stock_status": "无货",
+          "stock_number": 0
+        },
+        {
+          "product_code": "C5864224",
+          "model": "RNF12FBC237R",
+          "package": "插件,D2.8xL8.8mm",
+          "stock_status": "无货",
+          "stock_number": 0
+        }
+      ]
+    },
+    "R18": {
+      "value": "220",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "query": "220 插件 电阻 1/4W",
+      "product_code": "C120039",
+      "model": "CF1/4W-220Ω±5% T",
+      "package": "插件,D2.3xL6.5mm",
+      "stock_status": "有货",
+      "stock_number": 25300,
+      "brand": "CCO(千志电子)",
+      "product_url": "https://item.szlcsc.com/121308.html",
+      "basis": "真 MCP search_components(220 插件 电阻 1/4W) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "R10": {
+      "value": "5,1K",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "query": "5.1k 插件 电阻 1/4W",
+      "product_code": "C714010",
+      "model": "MF1/4W-5.1KΩ±1%T52",
+      "package": "插件,D2.3xL6.5mm",
+      "stock_status": "有货",
+      "stock_number": 45850,
+      "brand": "华星机电",
+      "product_url": "https://item.szlcsc.com/754335.html",
+      "basis": "真 MCP search_components(5.1k 插件 电阻 1/4W) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "R9": {
+      "value": "2.2K",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "query": "2.2k 插件 电阻 1/4W",
+      "product_code": "C714002",
+      "model": "MF1/4W-2.2KΩ±1%T52",
+      "package": "插件,D2.3xL6.5mm",
+      "stock_status": "充足",
+      "stock_number": 60250,
+      "brand": "华星机电",
+      "product_url": "https://item.szlcsc.com/754327.html",
+      "basis": "真 MCP search_components(2.2k 插件 电阻 1/4W) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "R1": {
+      "value": "10K",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "query": "10k 插件 电阻 1/4W",
+      "product_code": "C410695",
+      "model": "RN1/4W10KFT/BA1",
+      "package": "插件,D2.4xL6.5mm",
+      "stock_status": "有货",
+      "stock_number": 35050,
+      "brand": "Tyohm(幸亚电阻)",
+      "product_url": "https://item.szlcsc.com/401616.html",
+      "basis": "真 MCP search_components(10k 插件 电阻 1/4W) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "R2": {
+      "value": "10K",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "query": "10k 插件 电阻 1/4W",
+      "product_code": "C410695",
+      "model": "RN1/4W10KFT/BA1",
+      "package": "插件,D2.4xL6.5mm",
+      "stock_status": "有货",
+      "stock_number": 35050,
+      "brand": "Tyohm(幸亚电阻)",
+      "product_url": "https://item.szlcsc.com/401616.html",
+      "basis": "真 MCP search_components(10k 插件 电阻 1/4W) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "R3": {
+      "value": "10K",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "query": "10k 插件 电阻 1/4W",
+      "product_code": "C410695",
+      "model": "RN1/4W10KFT/BA1",
+      "package": "插件,D2.4xL6.5mm",
+      "stock_status": "有货",
+      "stock_number": 35050,
+      "brand": "Tyohm(幸亚电阻)",
+      "product_url": "https://item.szlcsc.com/401616.html",
+      "basis": "真 MCP search_components(10k 插件 电阻 1/4W) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "R4": {
+      "value": "10K",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "query": "10k 插件 电阻 1/4W",
+      "product_code": "C410695",
+      "model": "RN1/4W10KFT/BA1",
+      "package": "插件,D2.4xL6.5mm",
+      "stock_status": "有货",
+      "stock_number": 35050,
+      "brand": "Tyohm(幸亚电阻)",
+      "product_url": "https://item.szlcsc.com/401616.html",
+      "basis": "真 MCP search_components(10k 插件 电阻 1/4W) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "R5": {
+      "value": "10K",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "query": "10k 插件 电阻 1/4W",
+      "product_code": "C410695",
+      "model": "RN1/4W10KFT/BA1",
+      "package": "插件,D2.4xL6.5mm",
+      "stock_status": "有货",
+      "stock_number": 35050,
+      "brand": "Tyohm(幸亚电阻)",
+      "product_url": "https://item.szlcsc.com/401616.html",
+      "basis": "真 MCP search_components(10k 插件 电阻 1/4W) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "R7": {
+      "value": "10K",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "query": "10k 插件 电阻 1/4W",
+      "product_code": "C410695",
+      "model": "RN1/4W10KFT/BA1",
+      "package": "插件,D2.4xL6.5mm",
+      "stock_status": "有货",
+      "stock_number": 35050,
+      "brand": "Tyohm(幸亚电阻)",
+      "product_url": "https://item.szlcsc.com/401616.html",
+      "basis": "真 MCP search_components(10k 插件 电阻 1/4W) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "R6": {
+      "value": "10K",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "query": "10k 插件 电阻 1/4W",
+      "product_code": "C410695",
+      "model": "RN1/4W10KFT/BA1",
+      "package": "插件,D2.4xL6.5mm",
+      "stock_status": "有货",
+      "stock_number": 35050,
+      "brand": "Tyohm(幸亚电阻)",
+      "product_url": "https://item.szlcsc.com/401616.html",
+      "basis": "真 MCP search_components(10k 插件 电阻 1/4W) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "R21": {
+      "value": "470",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "query": "470 插件 电阻 1/4W",
+      "product_code": "C119317",
+      "model": "MF1/4W-470Ω±1% T",
+      "package": "插件,D2.3xL6.5mm",
+      "stock_status": "有货",
+      "stock_number": 26450,
+      "brand": "CCO(千志电子)",
+      "product_url": "https://item.szlcsc.com/120586.html",
+      "basis": "真 MCP search_components(470 插件 电阻 1/4W) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "R20": {
+      "value": "2.2K",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "query": "2.2k 插件 电阻 1/4W",
+      "product_code": "C714002",
+      "model": "MF1/4W-2.2KΩ±1%T52",
+      "package": "插件,D2.3xL6.5mm",
+      "stock_status": "充足",
+      "stock_number": 60250,
+      "brand": "华星机电",
+      "product_url": "https://item.szlcsc.com/754327.html",
+      "basis": "真 MCP search_components(2.2k 插件 电阻 1/4W) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "R19": {
+      "value": "2.2K",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "query": "2.2k 插件 电阻 1/4W",
+      "product_code": "C714002",
+      "model": "MF1/4W-2.2KΩ±1%T52",
+      "package": "插件,D2.3xL6.5mm",
+      "stock_status": "充足",
+      "stock_number": 60250,
+      "brand": "华星机电",
+      "product_url": "https://item.szlcsc.com/754327.html",
+      "basis": "真 MCP search_components(2.2k 插件 电阻 1/4W) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "R17": {
+      "value": "22K",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "query": "22k 插件 电阻 1/4W",
+      "product_code": "C601722",
+      "model": "MF1/4W-22K±1%-OT26",
+      "package": "插件,D2.7xL6.2mm",
+      "stock_status": "有货",
+      "stock_number": 7400,
+      "brand": "VO(翔胜)",
+      "product_url": "https://item.szlcsc.com/631152.html",
+      "basis": "真 MCP search_components(22k 插件 电阻 1/4W) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "R16": {
+      "value": "62K",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "query": "62k 插件 电阻 1/4W",
+      "product_code": "C119364",
+      "model": "MF1/4W-62KΩ±1% T",
+      "package": "插件,D2.3xL6.5mm",
+      "stock_status": "有货",
+      "stock_number": 11750,
+      "brand": "CCO(千志电子)",
+      "product_url": "https://item.szlcsc.com/120633.html",
+      "basis": "真 MCP search_components(62k 插件 电阻 1/4W) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "R15": {
+      "value": "6.2K",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "query": "6.2k 插件 电阻 1/4W",
+      "product_code": "C714314",
+      "model": "CF1/4W-6.2KΩ±5%T52",
+      "package": "插件,D2.3xL6.5mm",
+      "stock_status": "充足",
+      "stock_number": 8700,
+      "brand": "华星机电",
+      "product_url": "https://item.szlcsc.com/754639.html",
+      "basis": "真 MCP search_components(6.2k 插件 电阻 1/4W) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "R14": {
+      "value": "470",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "query": "470 插件 电阻 1/4W",
+      "product_code": "C119317",
+      "model": "MF1/4W-470Ω±1% T",
+      "package": "插件,D2.3xL6.5mm",
+      "stock_status": "有货",
+      "stock_number": 26450,
+      "brand": "CCO(千志电子)",
+      "product_url": "https://item.szlcsc.com/120586.html",
+      "basis": "真 MCP search_components(470 插件 电阻 1/4W) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "R13": {
+      "value": "470",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "query": "470 插件 电阻 1/4W",
+      "product_code": "C119317",
+      "model": "MF1/4W-470Ω±1% T",
+      "package": "插件,D2.3xL6.5mm",
+      "stock_status": "有货",
+      "stock_number": 26450,
+      "brand": "CCO(千志电子)",
+      "product_url": "https://item.szlcsc.com/120586.html",
+      "basis": "真 MCP search_components(470 插件 电阻 1/4W) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "R8": {
+      "value": "1K",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "query": "1k 插件 电阻 1/4W",
+      "product_code": "C2903245",
+      "model": "MF1/4W-1K±1%-ST52",
+      "package": "插件,D2.7xL6.2mm",
+      "stock_status": "充足",
+      "stock_number": 281600,
+      "brand": "VO(翔胜)",
+      "product_url": "https://item.szlcsc.com/3158996.html",
+      "basis": "真 MCP search_components(1k 插件 电阻 1/4W) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "R12": {
+      "value": "470",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "query": "470 插件 电阻 1/4W",
+      "product_code": "C119317",
+      "model": "MF1/4W-470Ω±1% T",
+      "package": "插件,D2.3xL6.5mm",
+      "stock_status": "有货",
+      "stock_number": 26450,
+      "brand": "CCO(千志电子)",
+      "product_url": "https://item.szlcsc.com/120586.html",
+      "basis": "真 MCP search_components(470 插件 电阻 1/4W) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "D8": {
+      "value": "RED-LED",
+      "footprint": "LED_THT:LED_D5.0mm",
+      "query": "LED 直插 5mm 红色",
+      "product_code": "C2856646",
+      "model": "EL504URC",
+      "package": "插件,D=5mm",
+      "stock_status": "充足",
+      "stock_number": 6640,
+      "brand": "ekinglux(亿晶源)",
+      "product_url": "https://item.szlcsc.com/3056777.html",
+      "basis": "真 MCP search_components(LED 直插 5mm 红色) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "D9": {
+      "value": "GREEN-LED",
+      "footprint": "LED_THT:LED_D5.0mm",
+      "query": "LED 直插 5mm 绿色",
+      "product_code": "C7470834",
+      "model": "MHK1560CGBTD",
+      "package": "插件,P=2.54mm",
+      "stock_status": "充足",
+      "stock_number": 5765,
+      "brand": "MEIHUA(美华)",
+      "product_url": "https://item.szlcsc.com/8521939.html",
+      "basis": "真 MCP search_components(LED 直插 5mm 绿色) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "D12": {
+      "value": "YELLOW-LED",
+      "footprint": "LED_THT:LED_D5.0mm",
+      "query": "LED 直插 5mm 黄色",
+      "product_code": "C7470837",
+      "model": "MHK1560CYBTD",
+      "package": "插件,P=2.54mm",
+      "stock_status": "有货",
+      "stock_number": 500,
+      "brand": "MEIHUA(美华)",
+      "product_url": "https://item.szlcsc.com/8521942.html",
+      "basis": "真 MCP search_components(LED 直插 5mm 黄色) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "C4": {
+      "value": "0",
+      "footprint": "Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm",
+      "query": "",
+      "status": "unresolved",
+      "reason": "电容值无法解析（如 C4=0 无明确容量）"
+    },
+    "C5": {
+      "value": "10nF",
+      "footprint": "Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm",
+      "query": "10nF 瓷片电容 插件 P=5mm",
+      "product_code": "C249157",
+      "model": "N09F1B103MN0B0S0N0",
+      "package": "插件,P=5mm",
+      "stock_status": "充足",
+      "stock_number": 130200,
+      "brand": "STE(松田)",
+      "product_url": "https://item.szlcsc.com/245516.html",
+      "basis": "真 MCP search_components(10nF 瓷片电容 插件 P=5mm) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "C7": {
+      "value": "100nF",
+      "footprint": "Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm",
+      "query": "100nF 瓷片电容 插件 P=5mm",
+      "product_code": "C2896070",
+      "model": "DCS104Z26Y5VF6BL5A0",
+      "package": "插件,P=5mm",
+      "stock_status": "充足",
+      "stock_number": 2460,
+      "brand": "SHM(南方宏明)",
+      "product_url": "https://item.szlcsc.com/3138619.html",
+      "basis": "真 MCP search_components(100nF 瓷片电容 插件 P=5mm) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "C9": {
+      "value": "220nF",
+      "footprint": "Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm",
+      "query": "220nF 瓷片电容 插件 P=5mm",
+      "product_code": "C478435",
+      "model": "PE224J2A0502",
+      "package": "插件,P=5mm",
+      "stock_status": "充足",
+      "stock_number": 36330,
+      "brand": "KYET(科雅)",
+      "product_url": "https://item.szlcsc.com/485531.html",
+      "basis": "真 MCP search_components(220nF 瓷片电容 插件 P=5mm) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "C6": {
+      "value": "100nF",
+      "footprint": "Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm",
+      "query": "100nF 瓷片电容 插件 P=5mm",
+      "product_code": "C2896070",
+      "model": "DCS104Z26Y5VF6BL5A0",
+      "package": "插件,P=5mm",
+      "stock_status": "充足",
+      "stock_number": 2460,
+      "brand": "SHM(南方宏明)",
+      "product_url": "https://item.szlcsc.com/3138619.html",
+      "basis": "真 MCP search_components(100nF 瓷片电容 插件 P=5mm) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "D10": {
+      "value": "SCHOTTKY",
+      "footprint": "Diode_THT:D_DO-35_SOD27_P12.70mm_Horizontal",
+      "query": "",
+      "status": "unresolved",
+      "reason": "型号/规格含糊，需指挥端确认具体料号: SCHOTTKY"
+    },
+    "RV1": {
+      "value": "1K",
+      "footprint": "footprints:RV2X4",
+      "query": "",
+      "status": "unresolved",
+      "reason": "型号/规格含糊，需指挥端确认具体料号: 1K"
+    },
+    "P1": {
+      "value": "CONN_2",
+      "footprint": "TerminalBlock_Altech:Altech_AK300_1x02_P5.00mm_45-Degree",
+      "query": "KF301-2P 5.0mm 接线端子",
+      "status": "unresolved",
+      "reason": "候选中无同时满足型号/参数、THT 封装与现货的料号",
+      "candidates": [
+        {
+          "product_code": "C474881",
+          "model": "KF301-5.0-2P",
+          "package": "插件,P=5mm",
+          "stock_status": "充足",
+          "stock_number": 72705
+        },
+        {
+          "product_code": "C474883",
+          "model": "KF301R-5.0-2P",
+          "package": "弯插,P=5mm",
+          "stock_status": "有货",
+          "stock_number": 800
+        },
+        {
+          "product_code": "C474882",
+          "model": "KF301-5.0-3P",
+          "package": "插件,P=5mm",
+          "stock_status": "充足",
+          "stock_number": 28880
+        },
+        {
+          "product_code": "C474884",
+          "model": "KF301R-5.0-3P",
+          "package": "弯插,P=5mm",
+          "stock_status": "充足",
+          "stock_number": 175
+        },
+        {
+          "product_code": "C2076806",
+          "model": "ERJ2RKF3012X",
+          "package": "0402",
+          "stock_status": "充足",
+          "stock_number": 39400
+        }
+      ]
+    },
+    "U3": {
+      "value": "7805",
+      "footprint": "Package_TO_SOT_THT:TO-220-3_Horizontal_TabDown",
+      "query": "L7805CV TO-220",
+      "product_code": "C111887",
+      "model": "L7805CV",
+      "package": "TO-220",
+      "stock_status": "充足",
+      "stock_number": 142320,
+      "brand": "ST(意法半导体)",
+      "product_url": "https://item.szlcsc.com/113118.html",
+      "basis": "真 MCP search_components(L7805CV TO-220) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "R11": {
+      "value": "22K",
+      "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal",
+      "query": "22k 插件 电阻 1/4W",
+      "product_code": "C601722",
+      "model": "MF1/4W-22K±1%-OT26",
+      "package": "插件,D2.7xL6.2mm",
+      "stock_status": "有货",
+      "stock_number": 7400,
+      "brand": "VO(翔胜)",
+      "product_url": "https://item.szlcsc.com/631152.html",
+      "basis": "真 MCP search_components(22k 插件 电阻 1/4W) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "C3": {
+      "value": "22uF/25V",
+      "footprint": "Capacitor_THT:C_Axial_L12.0mm_D6.5mm_P20.00mm_Horizontal",
+      "query": "22uF 电解电容 插件",
+      "product_code": "C47344185",
+      "model": "ERG50V22M5X11",
+      "package": "插件,D5xL11mm",
+      "stock_status": "充足",
+      "stock_number": 103560,
+      "brand": "JIERR(捷而瑞)",
+      "product_url": "https://item.szlcsc.com/49556626.html",
+      "basis": "真 MCP search_components(22uF 电解电容 插件) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "L1": {
+      "value": "22uH",
+      "footprint": "Inductor_THT:L_Radial_D7.8mm_P5.00mm_Fastron_07HCP",
+      "query": "22uH 插件 D7.8 P5.0mm",
+      "product_code": "C5875581",
+      "model": "XR8*10-220K-L",
+      "package": "插件,D8xL10mm",
+      "stock_status": "充足",
+      "stock_number": 16545,
+      "brand": "XR(祥如)",
+      "product_url": "https://item.szlcsc.com/6809389.html",
+      "basis": "真 MCP search_components(22uH 插件 D7.8 P5.0mm) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "D1": {
+      "value": "1N4004",
+      "footprint": "Diode_THT:D_DO-35_SOD27_P12.70mm_Horizontal",
+      "query": "1N4004",
+      "product_code": "C3058",
+      "model": "1N4004",
+      "package": "DO-41",
+      "stock_status": "充足",
+      "stock_number": 49380,
+      "brand": "MDD(辰达半导体)",
+      "product_url": "https://item.szlcsc.com/3441.html",
+      "basis": "真 MCP search_components(1N4004) 核对型号/参数+THT封装+现货",
+      "status": "instock"
+    },
+    "JP1": {
+      "value": "JUMPER",
+      "footprint": "Jumper:SolderJumper-2_P1.3mm_Open_TrianglePad1.0x1.5mm",
+      "query": "",
+      "status": "unresolved",
+      "reason": "型号/规格含糊，需指挥端确认具体料号: JUMPER"
+    }
+  }
+}

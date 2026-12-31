@@ -1,0 +1,918 @@
+{
+  "project": "pic_programmer",
+  "source_path": "D:/ChipRevive/samples/pic_programmer.kicad_pcb",
+  "generated_at": "2026-12-30 19:55:09",
+  "real_api": {
+    "llm": true,
+    "lcsc": true
+  },
+  "capability_snapshot": {
+    "source": "https://jlcpcb.com/capabilities/",
+    "version": "2026-12-30",
+    "fetched_at": "2026-12-30T10:12:29.457454+00:00",
+    "sha256": "5405c818c97614aac971a002761d3c9095368fec561868629f707790f3109bea",
+    "source_excerpt": "Min. track width and spacing (1 oz) 0.10 / 0.10 mm (4 / 4 mil) 1- and 2-layer: 0.10 / 0.10 mm (4 / 4 mil) Multilayer: 0.09 / 0.09 mm",
+    "source_exact": {
+      "1oz_1-2L": {
+        "min_trace_width_mm": 0.1,
+        "min_trace_spacing_mm": 0.1,
+        "excerpt": "Min. track width and spacing (1 oz) 0.10 / 0.10 mm (4 / 4 mil) 1- and 2-layer: 0.10 / 0.10 mm (4 / 4 mil) Multilayer: 0.09 / 0.09 mm"
+      },
+      "1oz_4L+": {
+        "min_trace_width_mm": 0.09,
+        "min_trace_spacing_mm": 0.09,
+        "excerpt": "Min. track width and spacing (1 oz) 0.10 / 0.10 mm (4 / 4 mil) 1- and 2-layer: 0.10 / 0.10 mm (4 / 4 mil) Multilayer: 0.09 / 0.09 mm"
+      },
+      "2oz_1-2L": {
+        "min_trace_width_mm": 0.16,
+        "min_trace_spacing_mm": 0.16,
+        "excerpt": "Min. track width and spacing (2 oz) 0.16 / 0.16 mm (6.5 / 6.5 mil) 2-layer: 0.16 / 0.16 mm (6.5 / 6.5 mil) Multilayer: 0.15 / 0.15 mm"
+      },
+      "2oz_4L+": {
+        "min_trace_width_mm": 0.15,
+        "min_trace_spacing_mm": 0.15,
+        "excerpt": "Min. track width and spacing (2 oz) 0.16 / 0.16 mm (6.5 / 6.5 mil) 2-layer: 0.16 / 0.16 mm (6.5 / 6.5 mil) Multilayer: 0.15 / 0.15 mm"
+      }
+    },
+    "update_policy": "仅人工执行本脚本时联网刷新；运行时只读快照，绝不自动更新",
+    "profiles_count": 4,
+    "integrity": "sha256_verified"
+  },
+  "partno": {
+    "source": "verified_sidecar_mcp_snapshot",
+    "injected": 56,
+    "component_total": 63
+  },
+  "initial": {
+    "ri": 73.0,
+    "grade": "需补全/替代",
+    "sub": {
+      "D": {
+        "score": 0,
+        "weight": 25,
+        "details": [
+          "缺 README/工程说明（-6）",
+          "缺 BOM 清单（-6）",
+          "缺 制造文件（-5）",
+          "缺 装配说明（-5）",
+          "缺 测试/验收说明（-3）"
+        ]
+      },
+      "S": {
+        "score": 35.0,
+        "weight": 35,
+        "details": [
+          "现货 56 | 可替代 0 | 停产无替代 0 | unknown 0 | BOM 采购件 56",
+          "排除非采购件 7（安装孔/焊盘跳线/基准点/丝印）"
+        ]
+      },
+      "M": {
+        "score": 25.0,
+        "weight": 25,
+        "details": [
+          "工艺 profile：JLCPCB_FR4_1oz_1-2L（2026-12-30）",
+          "coverage=1.0（已评类别分值和 25/25）",
+          "最小线宽：370 处全部满足门槛 0.1mm",
+          "最小间距：157 处全部满足门槛 0.1mm",
+          "钻孔孔径：251 处全部满足门槛 0.2mm",
+          "PTH 环宽：244 处全部满足门槛 0.18mm"
+        ]
+      },
+      "C": {
+        "score": 13,
+        "weight": 15,
+        "details": [
+          "3 层板（+2 门槛）"
+        ]
+      }
+    }
+  },
+  "generated_documents": {
+    "status": "草稿，待人审",
+    "readme": "> 工程事实核对：pic_programmer · 63 器件 · 111 网络 · 3 层板 · 格式 kicad\n\n# pic_programmer\n\n## 项目简介\n\npic_programmer 是一个基于 KiCad 设计的 PIC 单片机编程器电路板工程，工程格式为 KiCad，版本标识为 20260206。\n\n该工程共包含 63 个器件（贴片 0 个、通孔 56 个），采用 3 层铜层布线，共 111 个网络。\n\n## 组成\n\n### IC 器件\n\n| 位号 | 型号/标识 |\n| --- | --- |\n| U1 | 24Cxx |\n| U2 | 74HC125 |\n| U3 | 7805 |\n| U4 | LT1373 |\n| U5 | PIC_18_PINS |\n| U6 | PIC_8_PINS |\n\n### 电容\n\n| 位号 | 参数 |\n| --- | --- |\n| C1 | 100µF |\n| C2 | 220uF |\n| C3 | 22uF/25V |\n| C4 | 0 |\n| C5 | 10nF |\n| C6 | 100nF |\n| C7 | 100nF |\n| C9 | 220nF |\n\n## 使用说明\n\n- 本工程为 KiCad 格式，可使用 KiCad 打开工程文件进行查看、编辑与导出。\n- 器件以通孔封装为主（通孔 56 个，贴片 0 个），装配时按位号与参数对照上表核对。\n- 布线为 3 层铜层，共 111 个网络，具体连接关系以工程原理图与 PCB 文件为准。",
+    "bom_note": "> 工程事实核对：pic_programmer · 63 器件 · 111 网络 · 3 层板 · 格式 kicad\n\n| 位号 | 器件值 | 封装 | 贴装 | 立创编号 |\n|---|---|---|---|---|\n| C1 | 100µF | Capacitor_THT:CP_Axial_L18.0mm_D6.5mm_P25.00mm_Horizontal | tht | C47344183 |\n| C2 | 220uF | Capacitor_THT:CP_Axial_L18.0mm_D6.5mm_P25.00mm_Horizontal | tht | C47344177 |\n| P101 | CONN_1 | MountingHole:MountingHole_4.3mm_M4 | unknown |  |\n| P102 | CONN_1 | MountingHole:MountingHole_4.3mm_M4 | unknown |  |\n| P103 | CONN_1 | MountingHole:MountingHole_4.3mm_M4 | unknown |  |\n| P104 | CONN_1 | MountingHole:MountingHole_4.3mm_M4 | unknown |  |\n| P105 | CONN_1 | MountingHole:MountingHole_4.3mm_M4 | unknown |  |\n| P106 | CONN_1 | MountingHole:MountingHole_4.3mm_M4 | unknown |  |\n| P3 | SUPP40 | footprints:40tex-Ell600 | tht | C2332 |\n| U6 | PIC_8_PINS | Package_DIP:DIP-8_W7.62mm_Socket_LongPads | tht | C9785 |\n| U1 | 24Cxx | Package_DIP:DIP-8_W7.62mm_Socket_LongPads | tht | C2688460 |\n| U4 | LT1373 | Package_DIP:DIP-8_W7.62mm_LongPads | tht | C663569 |\n| P2 | SUPP28 | Package_DIP:DIP-28_W7.62mm_Socket_LongPads | tht | C2874016 |\n| U5 | PIC_18_PINS | Package_DIP:DIP-18_W7.62mm_Socket_LongPads | tht | C646934 |\n| U2 | 74HC125 | Package_DIP:DIP-14_W7.62mm_LongPads | tht | C54784455 |\n| D2 | BAT43 | Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal | tht | C19167 |\n| D3 | BAT43 | Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal | tht | C19167 |\n| D4 | BAT43 | Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal | tht | C19167 |\n| D5 | BAT43 | Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal | tht | C19167 |\n| D11 | BAT43 | Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal | tht | C19167 |\n| D7 | BAT43 | Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal | tht | C19167 |\n| D6 | BAT43 | Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal | tht | C19167 |\n| J1 | DB9-FEMAL | Connector_Dsub:DSUB-9_Socket_Horizontal_P2.77x2.84mm_EdgePinOffset7.70mm_Housed_MountingHolesOffset9.12mm | tht | C77831 |\n| Q3 | BC307 | footprints:TO-92 | tht | C47089394 |\n| Q2 | BC307 | footprints:TO-92 | tht | C47089394 |\n| Q1 | BC237 | footprints:TO-92 | tht | C328602 |\n| R18 | 220 | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht | C120039 |\n| R10 | 5,1K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht | C714010 |\n| R9 | 2.2K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht | C714002 |\n| R1 | 10K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht | C410695 |\n| R2 | 10K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht | C410695 |\n| R3 | 10K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht | C410695 |\n| R4 | 10K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht | C410695 |\n| R5 | 10K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht | C410695 |\n| R7 | 10K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht | C410695 |\n| R6 | 10K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht | C410695 |\n| R21 | 470 | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht | C119317 |\n| R20 | 2.2K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht | C714002 |\n| R19 | 2.2K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht | C714002 |\n| R17 | 22K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht | C601722 |\n| R16 | 62K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht | C119364 |\n| R15 | 6.2K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht | C714314 |\n| R14 | 470 | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht | C119317 |\n| R13 | 470 | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht | C119317 |\n| R8 | 1K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht | C2903245 |\n| R12 | 470 | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht | C119317 |\n| D8 | RED-LED | LED_THT:LED_D5.0mm | tht | C2856646 |\n| D9 | GREEN-LED | LED_THT:LED_D5.0mm | tht | C7470834 |\n| D12 | YELLOW-LED | LED_THT:LED_D5.0mm | tht | C7470837 |\n| C4 | 0 | Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm | tht | C249157 |\n| C5 | 10nF | Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm | tht | C249157 |\n| C7 | 100nF | Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm | tht | C2896070 |\n| C9 | 220nF | Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm | tht | C478435 |\n| C6 | 100nF | Capacitor_THT:C_Disc_D5.1mm_W3.2mm_P5.00mm | tht | C2896070 |\n| D10 | SCHOTTKY | Diode_THT:D_DO-35_SOD27_P12.70mm_Horizontal | tht | C19167 |\n| RV1 | 1K | footprints:RV2X4 | tht | C48997938 |\n| P1 | CONN_2 | TerminalBlock_Altech:Altech_AK300_1x02_P5.00mm_45-Degree | tht | C474881 |\n| U3 | 7805 | Package_TO_SOT_THT:TO-220-3_Horizontal_TabDown | tht | C111887 |\n| R11 | 22K | Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal | tht | C601722 |\n| C3 | 22uF/25V | Capacitor_THT:C_Axial_L12.0mm_D6.5mm_P20.00mm_Horizontal | tht | C47344185 |\n| L1 | 22uH | Inductor_THT:L_Radial_D7.8mm_P5.00mm_Fastron_07HCP | tht | C5875581 |\n| D1 | 1N4004 | Diode_THT:D_DO-35_SOD27_P12.70mm_Horizontal | tht | C3058 |\n| JP1 | JUMPER | Jumper:SolderJumper-2_P1.3mm_Open_TrianglePad1.0x1.5mm | unknown |  |",
+    "fab": "# 制造文件与制板参数说明\n\n> 工程事实核对：pic_programmer · 63 器件 · 111 网络 · 3 层板 · 格式 kicad\n\n## 工艺档与来源\n- 工艺档：`JLCPCB_FR4_1oz_1-2L`（版本 2026-12-30，来源 https://jlcpcb.com/capabilities/）\n- 快照完整性：`sha256_verified`，sha256 `5405c818c97614aac971a002761d3c9095368fec561868629f707790f3109bea`\n- 铜层数：3；铜厚声明：未声明\n\n## 逐项几何检验（实测值 vs 门槛）\n| 检验项 | 分值 | 实测样本数 | 实测最小值 (mm) | 门槛 (mm) | 判定 |\n|---|---:|---:|---:|---:|---|\n| 最小线宽 | 7 | 370 | 0.35 | 0.1 | 全部满足 |\n| 最小间距 | 7 | 157 | 0.64 | 0.1 | 全部满足 |\n| 机械钻孔 | 6 | 251 | 0.6 | 0.2 | 全部满足 |\n| PTH 环宽 | 5 | 244 | 0.275 | 0.18 | 全部满足 |\n\n## 交付边界（诚实披露）\n- 本文件为制板参数与几何检验清单，依据 BoardIR 实测特征与只读工艺快照生成；不含 Gerber/Excellon 光绘与钻孔实体文件，实体文件须由 EDA 导出，本引擎不伪装已生成。\n- 板框尺寸、拼板方式、阻抗条与最终铜厚以原始工程及板厂确认为准。\n- 设计规则声明值仅作约束设置辅助证据，不与实测间距混算。\n",
+    "assembly": "> 工程事实核对：pic_programmer · 63 器件 · 111 网络 · 3 层板 · 格式 kicad\n\n以下为按装配顺序编排的中文装配步骤草稿，面向无装配经验人员，每一步均可直接执行。\n\n---\n\n## pic_programmer 装配步骤（通孔器件，共63件）\n\n### 一、装配前准备\n1. 核对物料清单：确认IC（U1–U6）、电容（C1–C9）及各电阻、连接器等全部器件数量与规格与清单一致。\n2. 准备工具：电烙铁（调至约320–350℃）、焊锡丝、斜口钳、镊子、万用表、放大镜。\n3. 检查PCB：确认板面无明显划伤、焊盘无氧化、无短路桥连。\n4. 按“先低后高、先小后大、先耐热后怕热”原则分区摆放器件。\n\n### 二、电阻与二极管等低矮器件\n5. 安装所有电阻：按丝印阻值逐一插装，引脚穿过焊盘后在背面略微弯折固定。\n6. 焊接电阻引脚：每脚加热2–3秒，焊点呈圆锥形、光亮饱满；焊后用斜口钳剪去多余引脚（留约1–2mm）。\n7. 安装二极管（如有）：注意丝印色环/阴极标记方向与PCB丝印一致，焊接并剪脚。\n\n### 三、IC插座（如使用）\n8. 安装IC插座：缺口方向与PCB丝印缺口对齐，先焊对角两脚定位，确认平整后再焊其余引脚。\n\n### 四、电容\n9. 安装无极性电容 C4、C5（10nF）、C6（100nF）、C7（100nF）、C9（220nF）：插装到位，焊接并剪脚。\n10. 安装有极性电容 C1（100µF）、C2（220µF）、C3（22µF/25V）：确认正极（长脚/“+”标记）与PCB丝印“+”一致，焊接并剪脚。\n\n### 五、稳压器与功率器件\n11. 安装 U3（7805）：引脚成型后插入，散热面朝向按丝印，先焊一脚定位，确认贴合后焊其余脚。\n12. 安装 U4（LT1373）：注意引脚1方向与丝印一致，焊接时避免长时间加热。\n\n### 六、逻辑与存储IC\n13. 安装 U2（74HC125）：缺口/1脚标记与丝印对齐，焊接。\n14. 安装 U1（24Cxx）：1脚标记与丝印对齐，焊接。\n\n### 七、单片机IC\n15. 安装 U6（PIC_8_PINS）：1脚标记与丝印对齐，焊接。\n16. 安装 U5（PIC_18_PINS）：1脚标记与丝印对齐，焊接。\n17. 若使用IC插座，此步改为将IC插入对应插座，注意缺口方向。\n\n### 八、连接器与其他较高器件\n18. 安装排针、插座、接线端子等连接器：先固定一端，确认垂直后焊其余脚。\n19. 安装其余较高器件（如晶振、开关等，按实际清单）：插装到位后焊接。\n\n### 九、焊接后检查\n20. 目视检查：所有焊点无虚焊、连锡、冷焊；器件方向（IC缺口、电容极性）全部正确。\n21. 用万用表通断档检查电源（VCC–GND）无短路。\n22. 清理板面助焊剂残留，剪除所有多余引脚。\n\n### 十、上电测试\n23. 接入规定电源，先测 U3（7805）输出应为5V左右。\n24. 确认无异常发热后，进行功能测试。\n\n---\n\n备注：本清单未列出电阻、连接器等具体位号与数量，实际装配时请以PCB丝印和完整BOM为准逐项核对。",
+    "test_note": "> 工程事实核对：pic_programmer · 63 器件 · 111 网络 · 3 层板 · 格式 kicad\n\n# pic_programmer 测试与验收说明（草稿）\n\n## 1. 概述\n\n本说明针对工程 `pic_programmer`（KiCad 格式，版本 20260206）的硬件测试与验收。工程统计信息：器件总数 63（贴片 0 / 通孔 56），铜层 3，网络数 111。主要 IC 包括 U6（PIC_8_PINS）、U1（24Cxx）、U4（LT1373）、U5（PIC_18_PINS）、U2（74HC125）、U3（7805）。\n\n## 2. 验收前检查项\n\n### 2.1 文件与工程完整性\n- [ ] 工程文件可在指定 KiCad 版本（20260206）中正常打开，无报错。\n- [ ] 器件总数与清单一致（63），通孔/贴片统计一致（通孔 56、贴片 0）。\n- [ ] 铜层数为 3，网络数为 111，与设计记录一致。\n- [ ] 所有器件位号唯一，无重复或缺失（U1–U6、C1–C9 等）。\n- [ ] 原理图与 PCB 网表一致（ERC/DRC 无未解决错误）。\n\n### 2.2 器件与封装核对\n- [ ] IC 型号与封装核对：U6（PIC_8_PINS）、U5（PIC_18_PINS）、U1（24Cxx）、U2（74HC125）、U3（7805）、U4（LT1373）。\n- [ ] 电容参数核对：C1（100µF）、C2（220uF）、C3（22uF/25V）、C5（10nF）、C6（100nF）、C7（100nF）、C9（220nF）。\n- [ ] **C4 标注为 0，需确认是否为预留位/不贴装（DNP）**，并在 BOM 中明确处理方式。\n- [ ] 极性器件（电解电容 C1、C2、C3，IC、二极管等）方向标识清晰。\n\n### 2.3 电源与接口\n- [ ] U3（7805）输入/输出电压测试点可达，5V 输出在容差内。\n- [ ] U4（LT1373）开关电源部分电感、续流二极管、反馈网络焊接正确，输出电压符合设计。\n- [ ] 电源入口保护（保险、反接保护等，如有）检查。\n- [ ] 编程接口（PIC 编程信号线）连接器引脚定义与目标板一致。\n\n### 2.4 焊接与装配\n- [ ] 通孔器件焊点饱满、无虚焊/连锡；无贴片器件需确认。\n- [ ] 铜层（3 层）走线无短路、无断线；过孔导通良好。\n- [ ] 清洁板面，无残留助焊剂导致漏电。\n\n## 3. 功能测试项\n\n### 3.1 上电前检查\n- [ ] 电源对地阻值测量，无短路。\n- [ ] 各电源网络（5V、LT1373 输出等）对地阻值正常。\n\n### 3.2 上电测试\n- [ ] 限流上电，静态电流在预期范围。\n- [ ] U3 输出 5V ±5%。\n- [ ] U4（LT1373）输出电压符合设计值，纹波在允许范围。\n- [ ] 各 IC 供电引脚电压正常。\n\n### 3.3 逻辑与编程功能\n- [ ] U2（74HC125）缓冲/使能逻辑功能正常（按真值表验证）。\n- [ ] U1（24Cxx）I²C 读写测试通过（如用于存储配置）。\n- [ ] U6（PIC_8_PINS）与 U5（PIC_18_PINS）编程时序/信号完整性验证。\n- [ ] 通过编程器对目标 PIC 器件完成读/写/校验操作。\n\n### 3.4 电容相关\n- [ ] 去耦电容（C5、C6、C7、C9）位置合理，电源纹波满足要求。\n- [ ] 电解电容（C1、C2、C3）容值与耐压符合 BOM，极性正确。\n\n## 4. 验收标准\n- 所有第 2 节检查项通过。\n- 第 3 节功能测试项全部通过，或偏差经评审记录并批准。\n- 测试记录（电压、电流、波形、编程结果）归档。\n\n## 5. 待确认事项\n- C4 标注为 0 的处理方式（DNP/预留）。\n- 铜层为 3 层的叠层定义与阻抗要求（如有）。\n- 编程接口引脚定义与目标器件对应关系。"
+  },
+  "refinement": {
+    "start_ri": 73.0,
+    "final_ri": 98.0,
+    "gain": 25.0,
+    "converged": true,
+    "critic_independent": true,
+    "documents_persisted": [
+      "D:\\ChipRevive\\data\\reports\\20261230_195449_pic_programmer_docs\\ASSEMBLY.md",
+      "D:\\ChipRevive\\data\\reports\\20261230_195449_pic_programmer_docs\\BOM.md",
+      "D:\\ChipRevive\\data\\reports\\20261230_195449_pic_programmer_docs\\FAB.md",
+      "D:\\ChipRevive\\data\\reports\\20261230_195449_pic_programmer_docs\\README.md",
+      "D:\\ChipRevive\\data\\reports\\20261230_195449_pic_programmer_docs\\TEST.md"
+    ],
+    "rounds": [
+      {
+        "round": 1,
+        "before": 73.0,
+        "after": 98.0,
+        "rolled_back": false,
+        "notes": [],
+        "changes": [
+          {
+            "dim": "D",
+            "action": "逆向补全README",
+            "risk": "低",
+            "dry_run": false,
+            "target": "readme",
+            "payload": {},
+            "key": "fef6a3b494d3f3e6"
+          },
+          {
+            "dim": "D",
+            "action": "逆向补全BOM",
+            "risk": "低",
+            "dry_run": false,
+            "target": "bom",
+            "payload": {},
+            "key": "7134c43e7b59da33"
+          },
+          {
+            "dim": "D",
+            "action": "逆向补全制造文件",
+            "risk": "低",
+            "dry_run": false,
+            "target": "fab_files",
+            "payload": {},
+            "key": "3fdd5a426f4acd74"
+          },
+          {
+            "dim": "D",
+            "action": "逆向补全装配说明",
+            "risk": "低",
+            "dry_run": false,
+            "target": "assembly",
+            "payload": {},
+            "key": "0b6f836ea3593324"
+          },
+          {
+            "dim": "D",
+            "action": "逆向补全测试说明",
+            "risk": "低",
+            "dry_run": false,
+            "target": "test_doc",
+            "payload": {},
+            "key": "8eab14600c83ae89"
+          }
+        ]
+      }
+    ],
+    "pending_writer": []
+  },
+  "final": {
+    "ri": 98.0,
+    "grade": "可直接复刻",
+    "sub": {
+      "D": {
+        "score": 25,
+        "weight": 25,
+        "details": []
+      },
+      "S": {
+        "score": 35.0,
+        "weight": 35,
+        "details": [
+          "现货 56 | 可替代 0 | 停产无替代 0 | unknown 0 | BOM 采购件 56",
+          "排除非采购件 7（安装孔/焊盘跳线/基准点/丝印）"
+        ]
+      },
+      "M": {
+        "score": 25.0,
+        "weight": 25,
+        "details": [
+          "工艺 profile：JLCPCB_FR4_1oz_1-2L（2026-12-30）",
+          "coverage=1.0（已评类别分值和 25/25）",
+          "最小线宽：370 处全部满足门槛 0.1mm",
+          "最小间距：157 处全部满足门槛 0.1mm",
+          "钻孔孔径：251 处全部满足门槛 0.2mm",
+          "PTH 环宽：244 处全部满足门槛 0.18mm"
+        ]
+      },
+      "C": {
+        "score": 13,
+        "weight": 15,
+        "details": [
+          "3 层板（+2 门槛）"
+        ]
+      }
+    }
+  },
+  "supply_map": {
+    "C1": "instock",
+    "C2": "instock",
+    "P3": "instock",
+    "U6": "instock",
+    "U1": "instock",
+    "U4": "instock",
+    "P2": "instock",
+    "U5": "instock",
+    "U2": "instock",
+    "D2": "instock",
+    "D3": "instock",
+    "D4": "instock",
+    "D5": "instock",
+    "D11": "instock",
+    "D7": "instock",
+    "D6": "instock",
+    "J1": "instock",
+    "Q3": "instock",
+    "Q2": "instock",
+    "Q1": "instock",
+    "R18": "instock",
+    "R10": "instock",
+    "R9": "instock",
+    "R1": "instock",
+    "R2": "instock",
+    "R3": "instock",
+    "R4": "instock",
+    "R5": "instock",
+    "R7": "instock",
+    "R6": "instock",
+    "R21": "instock",
+    "R20": "instock",
+    "R19": "instock",
+    "R17": "instock",
+    "R16": "instock",
+    "R15": "instock",
+    "R14": "instock",
+    "R13": "instock",
+    "R8": "instock",
+    "R12": "instock",
+    "D8": "instock",
+    "D9": "instock",
+    "D12": "instock",
+    "C4": "instock",
+    "C5": "instock",
+    "C7": "instock",
+    "C9": "instock",
+    "C6": "instock",
+    "D10": "instock",
+    "RV1": "instock",
+    "P1": "instock",
+    "U3": "instock",
+    "R11": "instock",
+    "C3": "instock",
+    "L1": "instock",
+    "D1": "instock"
+  },
+  "documents_persisted": [
+    "D:\\ChipRevive\\data\\reports\\20261230_195449_pic_programmer_docs\\ASSEMBLY.md",
+    "D:\\ChipRevive\\data\\reports\\20261230_195449_pic_programmer_docs\\BOM.md",
+    "D:\\ChipRevive\\data\\reports\\20261230_195449_pic_programmer_docs\\FAB.md",
+    "D:\\ChipRevive\\data\\reports\\20261230_195449_pic_programmer_docs\\README.md",
+    "D:\\ChipRevive\\data\\reports\\20261230_195449_pic_programmer_docs\\TEST.md"
+  ],
+  "diagnostics": [
+    {
+      "code": "PARTNO_APPROVAL_APPLIED",
+      "message": "D2 -> C19167 (精确 DO-35（DO-204AH）全无现货，指挥端接受改为 SOD-123 贴片 BAT43W)",
+      "source": "",
+      "line_no": 0,
+      "context": "D2"
+    },
+    {
+      "code": "PARTNO_APPROVAL_APPLIED",
+      "message": "D3 -> C19167 (精确 DO-35（DO-204AH）全无现货，指挥端接受改为 SOD-123 贴片 BAT43W)",
+      "source": "",
+      "line_no": 0,
+      "context": "D3"
+    },
+    {
+      "code": "PARTNO_APPROVAL_APPLIED",
+      "message": "D4 -> C19167 (精确 DO-35（DO-204AH）全无现货，指挥端接受改为 SOD-123 贴片 BAT43W)",
+      "source": "",
+      "line_no": 0,
+      "context": "D4"
+    },
+    {
+      "code": "PARTNO_APPROVAL_APPLIED",
+      "message": "D5 -> C19167 (精确 DO-35（DO-204AH）全无现货，指挥端接受改为 SOD-123 贴片 BAT43W)",
+      "source": "",
+      "line_no": 0,
+      "context": "D5"
+    },
+    {
+      "code": "PARTNO_APPROVAL_APPLIED",
+      "message": "D6 -> C19167 (精确 DO-35（DO-204AH）全无现货，指挥端接受改为 SOD-123 贴片 BAT43W)",
+      "source": "",
+      "line_no": 0,
+      "context": "D6"
+    },
+    {
+      "code": "PARTNO_APPROVAL_APPLIED",
+      "message": "D7 -> C19167 (精确 DO-35（DO-204AH）全无现货，指挥端接受改为 SOD-123 贴片 BAT43W)",
+      "source": "",
+      "line_no": 0,
+      "context": "D7"
+    },
+    {
+      "code": "PARTNO_APPROVAL_APPLIED",
+      "message": "D11 -> C19167 (精确 DO-35（DO-204AH）全无现货，指挥端接受改为 SOD-123 贴片 BAT43W)",
+      "source": "",
+      "line_no": 0,
+      "context": "D11"
+    },
+    {
+      "code": "PARTNO_APPROVAL_APPLIED",
+      "message": "Q1 -> C328602 (BC237 精确型号无现货，指挥端确认以 BC337 NPN 替代)",
+      "source": "",
+      "line_no": 0,
+      "context": "Q1"
+    },
+    {
+      "code": "PARTNO_APPROVAL_APPLIED",
+      "message": "Q2 -> C47089394 (BC307 精确型号无现货/无结果，指挥端确认以 BC327 PNP 替代)",
+      "source": "",
+      "line_no": 0,
+      "context": "Q2"
+    },
+    {
+      "code": "PARTNO_APPROVAL_APPLIED",
+      "message": "Q3 -> C47089394 (BC307 精确型号无现货/无结果，指挥端确认以 BC327 PNP 替代)",
+      "source": "",
+      "line_no": 0,
+      "context": "Q3"
+    },
+    {
+      "code": "PARTNO_APPROVAL_APPLIED",
+      "message": "U1 -> C2688460 (原图仅标 24Cxx，指挥端确认具体型号为 24C16N)",
+      "source": "",
+      "line_no": 0,
+      "context": "U1"
+    },
+    {
+      "code": "PARTNO_APPROVAL_APPLIED",
+      "message": "U5 -> C646934 (原图仅标 18 脚 PIC，指挥端确认具体型号为 PIC16F84A-04I/P)",
+      "source": "",
+      "line_no": 0,
+      "context": "U5"
+    },
+    {
+      "code": "PARTNO_APPROVAL_APPLIED",
+      "message": "U6 -> C9785 (原图仅标 8 脚 PIC，指挥端确认具体型号为 PIC12F629-I/P)",
+      "source": "",
+      "line_no": 0,
+      "context": "U6"
+    },
+    {
+      "code": "PARTNO_APPROVAL_APPLIED",
+      "message": "RV1 -> C48997938 (原图仅标 1K，指挥端确认采用 3296W 1kΩ 直插电位器)",
+      "source": "",
+      "line_no": 0,
+      "context": "RV1"
+    },
+    {
+      "code": "PARTNO_APPROVAL_APPLIED",
+      "message": "P1 -> C474881 (原封装 Altech AK300 45° 弯插无现货，指挥端接受 2P P=5mm 直插 KF301-5.0-2P)",
+      "source": "",
+      "line_no": 0,
+      "context": "P1"
+    },
+    {
+      "code": "PARTNO_APPROVAL_APPLIED",
+      "message": "C4 -> C249157 (指挥端确认 C4 容量为 100nF，复用同封装 C5 真现货 C249157（插件,P=5mm）)",
+      "source": "",
+      "line_no": 0,
+      "context": "C4"
+    },
+    {
+      "code": "PARTNO_APPROVAL_APPLIED",
+      "message": "D10 -> C19167 (指挥端确认 D10 型号为 BAT43W，接受 SOD-123 封装并复用真现货 C19167)",
+      "source": "",
+      "line_no": 0,
+      "context": "D10"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "C1 -> C47344183 (ERG50V100M8X12)",
+      "source": "",
+      "line_no": 0,
+      "context": "C1"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "C2 -> C47344177 (ERG25V220M6X11)",
+      "source": "",
+      "line_no": 0,
+      "context": "C2"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "P3 -> C2332 (IC座-40P)",
+      "source": "",
+      "line_no": 0,
+      "context": "P3"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "U6 -> C9785 (PIC12F629-I/P)",
+      "source": "",
+      "line_no": 0,
+      "context": "U6"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "U1 -> C2688460 (AT24C16N)",
+      "source": "",
+      "line_no": 0,
+      "context": "U1"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "U4 -> C663569 (LT1373CN8#PBF)",
+      "source": "",
+      "line_no": 0,
+      "context": "U4"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "P2 -> C2874016 (IC254V-12-28-0743-P1524)",
+      "source": "",
+      "line_no": 0,
+      "context": "P2"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "U5 -> C646934 (PIC16F84A-04I/P)",
+      "source": "",
+      "line_no": 0,
+      "context": "U5"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "U2 -> C54784455 (74HC125N-HX)",
+      "source": "",
+      "line_no": 0,
+      "context": "U2"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "D2 -> C19167 (BAT43W)",
+      "source": "",
+      "line_no": 0,
+      "context": "D2"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "D3 -> C19167 (BAT43W)",
+      "source": "",
+      "line_no": 0,
+      "context": "D3"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "D4 -> C19167 (BAT43W)",
+      "source": "",
+      "line_no": 0,
+      "context": "D4"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "D5 -> C19167 (BAT43W)",
+      "source": "",
+      "line_no": 0,
+      "context": "D5"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "D11 -> C19167 (BAT43W)",
+      "source": "",
+      "line_no": 0,
+      "context": "D11"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "D7 -> C19167 (BAT43W)",
+      "source": "",
+      "line_no": 0,
+      "context": "D7"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "D6 -> C19167 (BAT43W)",
+      "source": "",
+      "line_no": 0,
+      "context": "D6"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "J1 -> C77831 (DS1034-09FUNSi44)",
+      "source": "",
+      "line_no": 0,
+      "context": "J1"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "Q3 -> C47089394 (BC327)",
+      "source": "",
+      "line_no": 0,
+      "context": "Q3"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "Q2 -> C47089394 (BC327)",
+      "source": "",
+      "line_no": 0,
+      "context": "Q2"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "Q1 -> C328602 (BC337)",
+      "source": "",
+      "line_no": 0,
+      "context": "Q1"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "R18 -> C120039 (CF1/4W-220Ω±5% T)",
+      "source": "",
+      "line_no": 0,
+      "context": "R18"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "R10 -> C714010 (MF1/4W-5.1KΩ±1%T52)",
+      "source": "",
+      "line_no": 0,
+      "context": "R10"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "R9 -> C714002 (MF1/4W-2.2KΩ±1%T52)",
+      "source": "",
+      "line_no": 0,
+      "context": "R9"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "R1 -> C410695 (RN1/4W10KFT/BA1)",
+      "source": "",
+      "line_no": 0,
+      "context": "R1"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "R2 -> C410695 (RN1/4W10KFT/BA1)",
+      "source": "",
+      "line_no": 0,
+      "context": "R2"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "R3 -> C410695 (RN1/4W10KFT/BA1)",
+      "source": "",
+      "line_no": 0,
+      "context": "R3"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "R4 -> C410695 (RN1/4W10KFT/BA1)",
+      "source": "",
+      "line_no": 0,
+      "context": "R4"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "R5 -> C410695 (RN1/4W10KFT/BA1)",
+      "source": "",
+      "line_no": 0,
+      "context": "R5"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "R7 -> C410695 (RN1/4W10KFT/BA1)",
+      "source": "",
+      "line_no": 0,
+      "context": "R7"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "R6 -> C410695 (RN1/4W10KFT/BA1)",
+      "source": "",
+      "line_no": 0,
+      "context": "R6"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "R21 -> C119317 (MF1/4W-470Ω±1% T)",
+      "source": "",
+      "line_no": 0,
+      "context": "R21"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "R20 -> C714002 (MF1/4W-2.2KΩ±1%T52)",
+      "source": "",
+      "line_no": 0,
+      "context": "R20"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "R19 -> C714002 (MF1/4W-2.2KΩ±1%T52)",
+      "source": "",
+      "line_no": 0,
+      "context": "R19"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "R17 -> C601722 (MF1/4W-22K±1%-OT26)",
+      "source": "",
+      "line_no": 0,
+      "context": "R17"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "R16 -> C119364 (MF1/4W-62KΩ±1% T)",
+      "source": "",
+      "line_no": 0,
+      "context": "R16"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "R15 -> C714314 (CF1/4W-6.2KΩ±5%T52)",
+      "source": "",
+      "line_no": 0,
+      "context": "R15"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "R14 -> C119317 (MF1/4W-470Ω±1% T)",
+      "source": "",
+      "line_no": 0,
+      "context": "R14"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "R13 -> C119317 (MF1/4W-470Ω±1% T)",
+      "source": "",
+      "line_no": 0,
+      "context": "R13"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "R8 -> C2903245 (MF1/4W-1K±1%-ST52)",
+      "source": "",
+      "line_no": 0,
+      "context": "R8"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "R12 -> C119317 (MF1/4W-470Ω±1% T)",
+      "source": "",
+      "line_no": 0,
+      "context": "R12"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "D8 -> C2856646 (EL504URC)",
+      "source": "",
+      "line_no": 0,
+      "context": "D8"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "D9 -> C7470834 (MHK1560CGBTD)",
+      "source": "",
+      "line_no": 0,
+      "context": "D9"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "D12 -> C7470837 (MHK1560CYBTD)",
+      "source": "",
+      "line_no": 0,
+      "context": "D12"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "C4 -> C249157 (N09F1B103MN0B0S0N0)",
+      "source": "",
+      "line_no": 0,
+      "context": "C4"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "C5 -> C249157 (N09F1B103MN0B0S0N0)",
+      "source": "",
+      "line_no": 0,
+      "context": "C5"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "C7 -> C2896070 (DCS104Z26Y5VF6BL5A0)",
+      "source": "",
+      "line_no": 0,
+      "context": "C7"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "C9 -> C478435 (PE224J2A0502)",
+      "source": "",
+      "line_no": 0,
+      "context": "C9"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "C6 -> C2896070 (DCS104Z26Y5VF6BL5A0)",
+      "source": "",
+      "line_no": 0,
+      "context": "C6"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "D10 -> C19167 (BAT43W)",
+      "source": "",
+      "line_no": 0,
+      "context": "D10"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "RV1 -> C48997938 (3296W-1-102)",
+      "source": "",
+      "line_no": 0,
+      "context": "RV1"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "P1 -> C474881 (KF301-5.0-2P)",
+      "source": "",
+      "line_no": 0,
+      "context": "P1"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "U3 -> C111887 (L7805CV)",
+      "source": "",
+      "line_no": 0,
+      "context": "U3"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "R11 -> C601722 (MF1/4W-22K±1%-OT26)",
+      "source": "",
+      "line_no": 0,
+      "context": "R11"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "C3 -> C47344185 (ERG50V22M5X11)",
+      "source": "",
+      "line_no": 0,
+      "context": "C3"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "L1 -> C5875581 (XR8*10-220K-L)",
+      "source": "",
+      "line_no": 0,
+      "context": "L1"
+    },
+    {
+      "code": "PARTNO_INJECTED_FROM_VERIFIED_MAP",
+      "message": "D1 -> C3058 (1N4004)",
+      "source": "",
+      "line_no": 0,
+      "context": "D1"
+    },
+    {
+      "code": "UNRESOLVED_NO_PARTNO",
+      "message": "器件无立创编号/Mpn，禁止用器件值查料，S 维不可评",
+      "source": "",
+      "line_no": 0,
+      "context": "P101"
+    },
+    {
+      "code": "UNRESOLVED_NO_PARTNO",
+      "message": "器件无立创编号/Mpn，禁止用器件值查料，S 维不可评",
+      "source": "",
+      "line_no": 0,
+      "context": "P102"
+    },
+    {
+      "code": "UNRESOLVED_NO_PARTNO",
+      "message": "器件无立创编号/Mpn，禁止用器件值查料，S 维不可评",
+      "source": "",
+      "line_no": 0,
+      "context": "P103"
+    },
+    {
+      "code": "UNRESOLVED_NO_PARTNO",
+      "message": "器件无立创编号/Mpn，禁止用器件值查料，S 维不可评",
+      "source": "",
+      "line_no": 0,
+      "context": "P104"
+    },
+    {
+      "code": "UNRESOLVED_NO_PARTNO",
+      "message": "器件无立创编号/Mpn，禁止用器件值查料，S 维不可评",
+      "source": "",
+      "line_no": 0,
+      "context": "P105"
+    },
+    {
+      "code": "UNRESOLVED_NO_PARTNO",
+      "message": "器件无立创编号/Mpn，禁止用器件值查料，S 维不可评",
+      "source": "",
+      "line_no": 0,
+      "context": "P106"
+    },
+    {
+      "code": "UNRESOLVED_NO_PARTNO",
+      "message": "器件无立创编号/Mpn，禁止用器件值查料，S 维不可评",
+      "source": "",
+      "line_no": 0,
+      "context": "JP1"
+    },
+    {
+      "code": "CRITIC_REJECTED_CHANGE",
+      "message": "未提供该网络的电流、铜厚、允许温升等设计输入，无法验证 2.0A/35um/ΔT10℃ 这一前提是否成立；0.781mm 的结论属于无依据断言。; 未说明 0.35mm→0.781mm 的加宽依据与走线长度、层别、是否含过孔/焊盘瓶颈；仅按 IPC-2221 单段公式不能覆盖过孔载流与热耦合。; 未给出 IPC-2221 具体条款/表格引用（如外部/内部走线系数差异），无法复核计算过程。; 未说明该 VCC_PIC 电源网络与低压 IO 的隔离、去耦及是否存在直连低压 IO 的风险，缺少电平/电源域核查证据。",
+      "source": "",
+      "line_no": 0,
+      "context": "/pic_sockets/VCC_PIC"
+    },
+    {
+      "code": "NO_POWER_NETWORK_GEOMETRY",
+      "message": "无低于阈值的实测电源网络线宽，不产生几何提案",
+      "source": "",
+      "line_no": 0,
+      "context": "geometry"
+    },
+    {
+      "code": "CRITIC_REJECTED_CHANGE",
+      "message": "该条目仅为评分/工艺profile说明，未提供任何可复核的设计证据（叠层定义、层数、走线/铺铜分配、DRC结果），无法验证“3层板”这一断言是否成立; “3层板超出1-2L工艺门槛”缺少依据：未给出所用工艺profile的具体层数限制字段与来源，也未说明该限制是否适用于当前板厂/工艺; “C维度由13分提升至接近满分、总分提升约2分”为无依据的量化断言，未给出评分规则或计算过程; 修复建议中“删除中间层并重新分配走线/铺铜”未评估删除中间层后电源/地平面完整性、回流路径与信号完整性风险，也未说明是否需要重新做阻抗/载流核算; 未提及改层后需重新核验钻孔、环宽、线宽/间距与板厂最小工艺能力的具体数值，仅笼统称“重跑DRC”",
+      "source": "",
+      "line_no": 0,
+      "context": "proposal"
+    },
+    {
+      "code": "KICAD_BAD_NUMBER",
+      "message": "数值无法解析: ['clearance', 'outline']",
+      "source": "",
+      "line_no": 0,
+      "context": "clearance"
+    },
+    {
+      "code": "KICAD_BAD_NUMBER",
+      "message": "数值无法解析: ['clearance', 'outline']",
+      "source": "",
+      "line_no": 0,
+      "context": "clearance"
+    },
+    {
+      "code": "KICAD_UNKNOWN_MOUNT",
+      "message": "封装属性无法判定 smd/through，标为 unknown（不猜 THT）",
+      "source": "",
+      "line_no": 0,
+      "context": "P101"
+    },
+    {
+      "code": "KICAD_UNKNOWN_MOUNT",
+      "message": "封装属性无法判定 smd/through，标为 unknown（不猜 THT）",
+      "source": "",
+      "line_no": 0,
+      "context": "P102"
+    },
+    {
+      "code": "KICAD_UNKNOWN_MOUNT",
+      "message": "封装属性无法判定 smd/through，标为 unknown（不猜 THT）",
+      "source": "",
+      "line_no": 0,
+      "context": "P103"
+    },
+    {
+      "code": "KICAD_UNKNOWN_MOUNT",
+      "message": "封装属性无法判定 smd/through，标为 unknown（不猜 THT）",
+      "source": "",
+      "line_no": 0,
+      "context": "P104"
+    },
+    {
+      "code": "KICAD_UNKNOWN_MOUNT",
+      "message": "封装属性无法判定 smd/through，标为 unknown（不猜 THT）",
+      "source": "",
+      "line_no": 0,
+      "context": "P105"
+    },
+    {
+      "code": "KICAD_UNKNOWN_MOUNT",
+      "message": "封装属性无法判定 smd/through，标为 unknown（不猜 THT）",
+      "source": "",
+      "line_no": 0,
+      "context": "P106"
+    },
+    {
+      "code": "KICAD_UNKNOWN_MOUNT",
+      "message": "封装属性无法判定 smd/through，标为 unknown（不猜 THT）",
+      "source": "",
+      "line_no": 0,
+      "context": "JP1"
+    }
+  ]
+}
