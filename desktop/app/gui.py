@@ -3,12 +3,14 @@
 三栏 IDE 布局：左侧工程树 · 中间预览/日志/查料/RI/EDA 回写 · 右侧报告侧栏。
 预览由 app/preview.py 从工程文件真实解析绘制（不用假图）。
 """
+import difflib
 import json
 import os
 import queue
 import sys
 import threading
 import time
+import webbrowser
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
@@ -160,7 +162,7 @@ class App:
         self.tree.pack(fill='both', expand=True, padx=6, pady=(2, 4))
         self.tree.bind('<<TreeviewSelect>>', self._on_tree_select)
         self.tree.bind('<Double-1>', self._on_tree_open)
-        tk.Label(left, text='单击器件→预览高亮；双击报告/文档→打开',
+        tk.Label(left, text='单击器件→预览高亮；双击报告/文档→打开；预览内单击器件框→打开立创商城',
                  bg=PANEL, fg=MUTED, font=('Microsoft YaHei UI', 8), wraplength=250,
                  justify='left').pack(anchor='w', padx=10, pady=(0, 8))
 
@@ -187,6 +189,18 @@ class App:
         self.pv_page_combo = ttk.Combobox(pvbar, width=16, state='readonly')
         self.pv_page_combo.pack(side='left', padx=8)
         self.pv_page_combo.bind('<<ComboboxSelected>>', lambda e: self._pv_set_page())
+        # 器件搜索框：按位号/值/立创编号匹配，Enter 或「定位」循环跳转
+        self.search_var = tk.StringVar()
+        tk.Label(pvbar, text='搜索器件：', bg=PANEL, fg=MUTED,
+                 font=('Microsoft YaHei UI', 8)).pack(side='left', padx=(10, 0))
+        se = tk.Entry(pvbar, textvariable=self.search_var, bg='#0e131c', fg=TEXT,
+                      insertbackground=TEXT, relief='flat', width=16)
+        se.pack(side='left', padx=4, ipady=3)
+        se.bind('<Return>', self._search_comp)
+        ttk.Button(pvbar, text='定位', command=self._search_comp).pack(side='left', padx=(0, 4))
+        self.search_cnt = tk.Label(pvbar, text='', bg=PANEL, fg=MUTED,
+                                   font=('Microsoft YaHei UI', 8))
+        self.search_cnt.pack(side='left')
         self.pv_info = tk.Label(pvbar, text='未加载工程', bg=PANEL, fg=MUTED,
                                 font=('Microsoft YaHei UI', 8), anchor='e')
         self.pv_info.pack(side='right', padx=10)
@@ -195,6 +209,7 @@ class App:
         self.canvas.bind('<MouseWheel>', self._pv_zoom)
         self.canvas.bind('<ButtonPress-1>', self._pv_pan_start)
         self.canvas.bind('<B1-Motion>', self._pv_pan_move)
+        self.canvas.bind('<ButtonRelease-1>', self._pv_click)
 
         # 日志页
         logf = tk.Frame(nb, bg=PANEL)
@@ -264,6 +279,42 @@ class App:
         ttk.Button(edaf, text='执行真实回写', command=self._start_writeback).pack(anchor='w', padx=10)
         self.wb_txt = tk.Text(edaf, bg='#0e131c', fg=TEXT, relief='flat', font=('Consolas', 9))
         self.wb_txt.pack(fill='both', expand=True, padx=10, pady=8)
+
+        # 报告对比页（结构化指标 diff + 原始 JSON unified diff）
+        dff = tk.Frame(nb, bg=PANEL)
+        nb.add(dff, text='报告对比')
+        self.diff_tab = dff
+        dbar = tk.Frame(dff, bg=PANEL)
+        dbar.pack(fill='x', padx=10, pady=(8, 2))
+        tk.Label(dbar, text='A（旧）：', bg=PANEL, fg=MUTED,
+                 font=('Microsoft YaHei UI', 8)).pack(side='left')
+        self.diff_a = ttk.Combobox(dbar, width=30, state='readonly')
+        self.diff_a.pack(side='left', padx=4)
+        tk.Label(dbar, text='B（新）：', bg=PANEL, fg=MUTED,
+                 font=('Microsoft YaHei UI', 8)).pack(side='left', padx=(8, 0))
+        self.diff_b = ttk.Combobox(dbar, width=30, state='readonly')
+        self.diff_b.pack(side='left', padx=4)
+        ttk.Button(dbar, text='对比', command=self._run_diff).pack(side='left', padx=8)
+        ttk.Button(dbar, text='刷新列表', command=self._refresh_diff_choices).pack(side='left')
+        self.diff_tree = ttk.Treeview(dff, columns=('metric', 'a', 'b', 'delta'),
+                                      show='headings', height=7)
+        for k, t, w in (('metric', '指标', 130), ('a', 'A', 110),
+                        ('b', 'B', 110), ('delta', '变化', 170)):
+            self.diff_tree.heading(k, text=t)
+            self.diff_tree.column(k, width=w, anchor='w')
+        self.diff_tree.pack(fill='x', padx=10, pady=6)
+        tk.Label(dff, text='原始 JSON unified diff（+ 新增行 / − 删除行）', bg=PANEL, fg=MUTED,
+                 font=('Microsoft YaHei UI', 8, 'bold')).pack(anchor='w', padx=10)
+        self.diff_txt = tk.Text(dff, bg='#0e131c', fg=TEXT, relief='flat',
+                                font=('Consolas', 9), wrap='none')
+        self.diff_txt.tag_configure('add', foreground=GREEN)
+        self.diff_txt.tag_configure('del', foreground=RED)
+        self.diff_txt.tag_configure('hunk', foreground=AMBER)
+        self.diff_txt.tag_configure('head', foreground=MUTED)
+        dsb = ttk.Scrollbar(dff, orient='vertical', command=self.diff_txt.yview)
+        self.diff_txt.configure(yscrollcommand=dsb.set)
+        dsb.pack(side='right', fill='y', padx=(0, 10), pady=(0, 8))
+        self.diff_txt.pack(fill='both', expand=True, padx=(10, 0), pady=(0, 8))
         self.nb = nb
 
         # 右：报告侧栏
@@ -313,8 +364,19 @@ class App:
                 pv = preview.load_preview(path)
                 from readers import read
                 ir = read(path)
-                comps = [(c.ref, c.value, c.lcsc, c.mount, len(c.pads))
-                         for c in ir.components]
+                # 显示层料号富化：只读 sidecar + 已批准审批单（均为真实核对记录），不做网络调用
+                sidecar = {}
+                try:
+                    from partno import load_partno_map, load_partno_approval
+                    sidecar = load_partno_map(path) or {}
+                    sidecar.update(load_partno_approval(path) or {})
+                except Exception:
+                    sidecar = {}
+                comps = []
+                for c in ir.components:
+                    rec = sidecar.get(c.ref) or {}
+                    pn = c.lcsc or rec.get('product_code') or ''
+                    comps.append((c.ref, c.value, pn, c.mount, len(c.pads)))
                 nets = [(n.name, len(n.members)) for n in ir.nets]
                 meta = {'layers': ir.stackup.layers,
                         'fmt': ir.project.format or '',
@@ -329,6 +391,12 @@ class App:
     def _on_project_loaded(self, data):
         self.pv = data['preview']
         self.path_var.set(data['path'])
+        self.comps_raw = data['comps']
+        self.comp_lcsc = {ref: pn for ref, _v, pn, _m, _n in data['comps'] if pn}
+        self.comp_value = {ref: v for ref, v, _p, _m, _n in data['comps']}
+        self._search_hits = []
+        self._search_idx = 0
+        self.search_cnt.config(text='')
         self._fill_tree(data)
         self._pv_switch()
         meta = data['meta']
@@ -348,11 +416,13 @@ class App:
         t.insert(p, 'end', text=f'解析诊断：{meta["diag"]} 条（不可删）')
         cp = t.insert('', 'end', text=f'🧩 器件（{len(data["comps"])}）',
                       open=len(data['comps']) <= 30)
+        self.comp_tree_items = {}
         for ref, value, lcsc, mount, npad in data['comps']:
             label = f'{ref}  {value}'
             if lcsc:
                 label += f'  [{lcsc}]'
-            t.insert(cp, 'end', text=label, tags=('comp',), values=(ref,))
+            iid = t.insert(cp, 'end', text=label, tags=('comp',), values=(ref,))
+            self.comp_tree_items[ref] = iid
         np_ = t.insert('', 'end', text=f'🕸 网络（{len(data["nets"])}）', open=False)
         for nm, cnt in data['nets']:
             t.insert(np_, 'end', text=f'{nm} · {cnt} 连接点', tags=('net',))
@@ -470,6 +540,7 @@ class App:
         h = max(c.winfo_height(), 400)
         self.pv_tf = self._pv_transform(bbox, w, h)
         title = ('原理图预览' if self.pv_kind == 'schem' else 'PCB 预览（板框 / 器件 / 焊盘）')
+        title += '　|　单击器件框 → 打开立创商城页'
         self._draw_scene(items, bbox, title + ('　|　' + note if note else ''))
 
     def _draw_scene(self, items, bbox, caption):
@@ -532,6 +603,7 @@ class App:
 
     def _pv_pan_start(self, e):
         self._pan = (e.x, e.y)
+        self._press = (e.x, e.y)
 
     def _pv_pan_move(self, e):
         if not hasattr(self, '_pan') or not self.pv_tf or not self.pv:
@@ -563,6 +635,74 @@ class App:
                                         outline=RED, width=2)
         self.status.set(f'已高亮 {ref}（预览由工程文件真实解析绘制）')
 
+    def _pv_click(self, e):
+        """单击（非拖拽）器件框 → 打开其立创商城页；无料号则如实提示。"""
+        press = getattr(self, '_press', None)
+        if press and (abs(e.x - press[0]) > 4 or abs(e.y - press[1]) > 4):
+            return  # 这次是拖拽平移
+        best, bd = None, float('inf')
+        for ref, ids in (self.pv_ids or {}).items():
+            try:
+                x0, y0, x1, y1 = self.canvas.bbox(ids[0])
+            except Exception:
+                continue
+            if x0 - 4 <= e.x <= x1 + 4 and y0 - 4 <= e.y <= y1 + 4:
+                d = (e.x - (x0 + x1) / 2) ** 2 + (e.y - (y0 + y1) / 2) ** 2
+                if d < bd:
+                    best, bd = ref, d
+        if best:
+            self._pv_highlight(best)
+            self._open_lcsc(best)
+
+    def _open_lcsc(self, ref):
+        pn = (getattr(self, 'comp_lcsc', None) or {}).get(ref, '')
+        if pn:
+            url = f'https://so.szlcsc.com/global.html?k={pn}'
+            webbrowser.open(url)
+            self.status.set(f'{ref} → 已打开立创商城搜索页（{pn}）')
+        else:
+            val = (getattr(self, 'comp_value', None) or {}).get(ref, '')
+            self.status.set(f'{ref} 无已解析立创编号，无法跳转'
+                            + (f'（值：{val}；可运行真实流水线核对料号）' if val else ''))
+
+    def _search_comp(self, _e=None):
+        """器件搜索：匹配位号 / 值 / 立创编号，定位按钮循环跳转。"""
+        q = self.search_var.get().strip().lower()
+        if not q:
+            self.search_cnt.config(text='')
+            return
+        if not getattr(self, '_search_q', None) or self._search_q != q:
+            hits = []
+            for ref, val, pn, _m, _n in getattr(self, 'comps_raw', []):
+                hay = f'{ref} {val} {pn}'.lower()
+                if q in hay:
+                    hits.append(ref)
+            self._search_q = q
+            self._search_hits = hits
+            self._search_idx = 0
+        if not self._search_hits:
+            self.search_cnt.config(text='0 匹配', fg=AMBER)
+            self.status.set(f'无匹配「{self.search_var.get().strip()}」的器件')
+            return
+        ref = self._search_hits[self._search_idx % len(self._search_hits)]
+        self._search_idx += 1
+        self.search_cnt.config(
+            text=f'{self._search_idx}/{len(self._search_hits)} 匹配', fg=GREEN)
+        self._goto_comp(ref)
+
+    def _goto_comp(self, ref):
+        """预览高亮 + 工程树定位；当前预览类型没有该器件时自动切换类型。"""
+        if self.pv and ref not in (self.pv_ids or {}):
+            other = 'pcb' if self.pv_kind == 'schem' else 'schem'
+            if self.pv.get(other):
+                self.pv_kind_var.set(other)
+                self._pv_switch()
+        self._pv_highlight(ref)
+        iid = (getattr(self, 'comp_tree_items', {}) or {}).get(ref)
+        if iid:
+            self.tree.selection_set(iid)
+            self.tree.see(iid)
+
     # ---------------------------------------------------------------- 报告
     def _refresh_reports(self):
         self.rp_list.delete(0, 'end')
@@ -592,6 +732,7 @@ class App:
             self.rp_list.selection_clear(0, 'end')
             self.rp_list.selection_set(0)
             self._show_report(entries[0][1])
+        self._refresh_diff_choices()
 
     def _on_report_select(self, _e=None):
         sel = self.rp_list.curselection()
@@ -606,6 +747,103 @@ class App:
             s = '读取失败：' + str(e)
         self.rp_txt.delete('1.0', 'end')
         self.rp_txt.insert('1.0', s[:12000])
+
+    # ---------------------------------------------------------- 报告对比
+    def _rep_metrics(self, path):
+        """从报告 JSON 提取结构化对比指标（全部来自真实报告字段）。"""
+        d = json.load(open(path, encoding='utf-8'))
+        fin = d.get('final') or {}
+        ini = d.get('initial') or {}
+        sub = fin.get('sub') or {}
+        supply = d.get('supply_map') or {}
+        ra = d.get('real_api') or {}
+        src = d.get('project') or d.get('source') or d.get('project_path') or ''
+        return {
+            'RI initial': ini.get('ri'),
+            'RI final': fin.get('ri'),
+            '等级': fin.get('grade', ''),
+            'D 分': (sub.get('D') or {}).get('score'),
+            'S 分': (sub.get('S') or {}).get('score'),
+            'M 分': (sub.get('M') or {}).get('score'),
+            'C 分': (sub.get('C') or {}).get('score'),
+            '查料条目': len(supply) if supply else None,
+            '现货数': sum(1 for v in supply.values() if v == 'instock') if supply else None,
+            '落盘文档': len(d.get('documents_persisted') or []) or None,
+            '诊断事件': len(d.get('diagnostics') or []) or None,
+            'LLM': '真实' if ra.get('llm') else '降级',
+            'MCP': '真实' if ra.get('lcsc') else '降级',
+            '工程': str(src)[:28],
+        }
+
+    def _refresh_diff_choices(self):
+        labels = [lbl for lbl, p in self._report_entries() if p.endswith('.json')]
+        for cb in (self.diff_a, self.diff_b):
+            cur = cb.get()
+            cb.config(values=labels)
+            if cur in labels:
+                cb.set(cur)
+            elif labels:
+                cb.set(labels[0])
+        if len(labels) >= 2:
+            self.diff_b.set(labels[1])
+
+    def _run_diff(self):
+        entries = {lbl: p for lbl, p in self._report_entries()}
+        la, lb = self.diff_a.get(), self.diff_b.get()
+        if la not in entries or lb not in entries:
+            messagebox.showinfo('报告对比', '请选择两份报告（.json）')
+            return
+        pa, pb = entries[la], entries[lb]
+        try:
+            ma, mb = self._rep_metrics(pa), self._rep_metrics(pb)
+        except Exception as e:
+            messagebox.showerror('读取失败', repr(e))
+            return
+        t = self.diff_tree
+        for i in t.get_children():
+            t.delete(i)
+        for k in ma:
+            a, b = ma[k], mb.get(k)
+            if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+                delta = f'{b - a:+.1f}'.replace('.0', '.0')
+                if float(a).is_integer() and float(b).is_integer():
+                    delta = f'{b - a:+.0f}'
+            elif a == b:
+                delta = '一致'
+            else:
+                delta = f'{a} → {b}' if a not in (None, '') else f'（无）→ {b}'
+            t.insert('', 'end', values=(k, '' if a is None else a,
+                                        '' if b is None else b, delta))
+        # 原始 JSON unified diff
+        try:
+            ja = json.load(open(pa, encoding='utf-8'))
+            jb = json.load(open(pb, encoding='utf-8'))
+            al = json.dumps(ja, ensure_ascii=False, sort_keys=True, indent=1).splitlines()
+            bl = json.dumps(jb, ensure_ascii=False, sort_keys=True, indent=1).splitlines()
+            diff = list(difflib.unified_diff(al, bl,
+                                             fromfile=os.path.basename(pa),
+                                             tofile=os.path.basename(pb), lineterm=''))
+        except Exception as e:
+            diff = ['JSON diff 失败：' + repr(e)]
+        cap = 6000
+        self.diff_txt.delete('1.0', 'end')
+        for ln in diff[:cap]:
+            if ln.startswith('+++') or ln.startswith('---'):
+                tag = 'head'
+            elif ln.startswith('@@'):
+                tag = 'hunk'
+            elif ln.startswith('+'):
+                tag = 'add'
+            elif ln.startswith('-'):
+                tag = 'del'
+            else:
+                tag = ''
+            self.diff_txt.insert('end', ln + '\n', tag or ())
+        if len(diff) > cap:
+            self.diff_txt.insert('end', f'\n…（diff 共 {len(diff)} 行，已截断显示前 {cap} 行）\n', 'head')
+        if not diff:
+            self.diff_txt.insert('end', '两份报告 JSON 完全一致。\n', 'head')
+        self.nb.select(self.diff_tab)
 
     def _open_selected_report(self):
         sel = self.rp_list.curselection()
