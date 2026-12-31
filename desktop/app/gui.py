@@ -30,6 +30,11 @@ class App:
         self.root.title('ChipRevive 桌面版 · 真实 API 生产工作台')
         self.root.geometry('1180x780')
         self.root.configure(bg=BG)
+        try:
+            self._icon = tk.PhotoImage(file=os.path.join(HERE, 'icon256.png'))
+            self.root.iconphoto(True, self._icon)
+        except Exception:
+            pass
         self.q = queue.Queue()
         self.running = False
         self.last_result = None
@@ -89,6 +94,7 @@ class App:
         tk.Entry(row, textvariable=self.path_var, bg='#0e131c', fg=TEXT,
                  insertbackground=TEXT, relief='flat').pack(side='left', fill='x', expand=True, ipady=5)
         ttk.Button(row, text='浏览…', command=self._browse).pack(side='left', padx=6)
+        ttk.Button(row, text='浏览 .eprj3 工程…', command=self._browse_dir).pack(side='left', padx=(0, 6))
         self.run_btn = ttk.Button(row, text='▶ 运行真实流水线', command=self._start_run)
         self.run_btn.pack(side='left')
         sample = tk.Frame(proj, bg=PANEL)
@@ -176,6 +182,7 @@ class App:
         self.status = tk.StringVar(value='就绪｜所有状态均来自真实 API 探测')
         tk.Label(bar, textvariable=self.status, bg='#0e131c', fg=MUTED,
                  font=('Microsoft YaHei UI', 9)).pack(side='left', padx=8, pady=5)
+        ttk.Button(bar, text='打开最新报告', command=self._open_latest).pack(side='right', padx=(6, 0))
         ttk.Button(bar, text='打开报告目录', command=lambda: os.startfile(backend.REPORTS)
                    if os.path.isdir(backend.REPORTS) else None).pack(side='right', padx=6)
 
@@ -202,6 +209,31 @@ class App:
         p = filedialog.askopenfilename(filetypes=[('工程文件', '*.kicad_pcb'), ('所有文件', '*.*')])
         if p:
             self.path_var.set(p)
+
+    def _browse_dir(self):
+        p = filedialog.askdirectory(title='选择 .eprj3 工程目录（文件夹内含同名 .eprj3 文件）')
+        if not p:
+            return
+        has = any(f.endswith('.eprj3') for f in os.listdir(p)
+                  if os.path.isfile(os.path.join(p, f)))
+        if not has and not messagebox.askyesno(
+                '确认', '该目录下没有 .eprj3 工程文件，仍要使用它吗？'):
+            return
+        self.path_var.set(p)
+
+    def _open_latest(self):
+        d = backend.REPORTS
+        if not os.path.isdir(d):
+            messagebox.showinfo('暂无报告', '还没有生成过报告，先运行一次真实流水线。')
+            return
+        cands = sorted((os.path.getmtime(os.path.join(d, f)), os.path.join(d, f))
+                       for f in os.listdir(d)
+                       if f.endswith(('.md', '.json'))
+                       and os.path.isfile(os.path.join(d, f)))
+        if cands:
+            os.startfile(max(cands)[1])
+        else:
+            messagebox.showinfo('暂无报告', '还没有生成过报告，先运行一次真实流水线。')
 
     def _start_run(self):
         if self.running:
