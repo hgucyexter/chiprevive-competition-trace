@@ -85,7 +85,7 @@ class StubLib:
         self.fail = fail
         self.calls = 0
 
-    def inspect(self, codes):
+    def inspect(self, codes, project_path=''):
         self.calls += 1
         if self.fail:
             return {}
@@ -94,6 +94,9 @@ class StubLib:
             'C124375': {'name': 'B-2100S02P-A110', 'description': '1x2P 2.54mm'},
             'C2337': {'name': '2.54-1*40P直针', 'description': '插针结构:1x40P'},
         }
+
+    def search_candidates(self, keyword, project_path='', limit=6):
+        return [{'name': 'B-2100S02P-A110', 'description': '1x2P 2.54mm 排针'}]
 
 
 # 1) JSON 解析与结构校验

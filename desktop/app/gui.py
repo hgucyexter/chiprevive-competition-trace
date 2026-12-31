@@ -331,6 +331,39 @@ class App:
         dff = tk.Frame(nb, bg=PANEL)
         nb.add(dff, text='报告对比')
         self.diff_tab = dff
+
+        # 许愿式开发页（芯活内部智能体：愿望 → 规划 → 真库核验 → Critic → HITL → 真建板）
+        wf = tk.Frame(nb, bg=PANEL)
+        nb.add(wf, text='许愿式开发')
+        tk.Label(wf, text='写一句愿望，芯活内部智能体完成：选型 → 真库核验 → 独立 Critic → '
+                          '人工批准 → 在嘉立创 EDA 真实建板并验证。',
+                 bg=PANEL, fg=MUTED, font=('Microsoft YaHei UI', 9),
+                 wraplength=760, justify='left').pack(anchor='w', padx=10, pady=(8, 4))
+        self.wish_txt = tk.Text(wf, bg='#0e131c', fg=TEXT, relief='flat', height=3,
+                                font=('Microsoft YaHei UI', 10), wrap='word')
+        self.wish_txt.insert('1.0', '把 demo_sensor 电压分压小板复刻成可直接打样采购的最小板：'
+                                    'R1/R2 用 0603 10kΩ 立创现货电阻，J1 用 2.54mm 1x2 排针，'
+                                    '保持 VCC/SIG/GND 三网络不变')
+        self.wish_txt.pack(fill='x', padx=10, pady=(0, 6))
+        wbar = tk.Frame(wf, bg=PANEL)
+        wbar.pack(fill='x', padx=10)
+        ttk.Button(wbar, text='① 生成方案（智能体规划 + 真库核验 + Critic）',
+                   command=self._wishful_plan).pack(side='left')
+        self.wish_approve = tk.BooleanVar(value=False)
+        tk.Checkbutton(wbar, text='② 批准真实建板（HITL 门控）',
+                       variable=self.wish_approve, bg=PANEL, fg=AMBER,
+                       selectcolor=PANEL, activebackground=PANEL).pack(side='left', padx=10)
+        self.wish_run_btn = ttk.Button(wbar, text='③ 执行真实建板', state='disabled',
+                                       command=self._wishful_run)
+        self.wish_run_btn.pack(side='left')
+        self.wish_sum = tk.Label(wf, text='尚未生成方案', bg=PANEL, fg=ACCENT,
+                                 font=('Microsoft YaHei UI', 9, 'bold'),
+                                 wraplength=760, justify='left')
+        self.wish_sum.pack(anchor='w', padx=10, pady=(8, 2))
+        self.wish_txt_out = tk.Text(wf, bg='#0e131c', fg=TEXT, relief='flat',
+                                    font=('Consolas', 9), wrap='word')
+        self.wish_txt_out.pack(fill='both', expand=True, padx=10, pady=(2, 8))
+        self.wish_tab = wf
         dbar = tk.Frame(dff, bg=PANEL)
         dbar.pack(fill='x', padx=10, pady=(8, 2))
         tk.Label(dbar, text='A（旧）：', bg=PANEL, fg=MUTED,
@@ -1126,6 +1159,101 @@ class App:
             self.running = False
             self.q.put(('enable_run', None))
 
+    # ------------------------------------------------- 许愿式硬件开发
+    def _wishful_plan(self):
+        wish = self.wish_txt.get('1.0', 'end').strip()
+        path = self.path_var.get().strip()
+        if not wish:
+            messagebox.showinfo('许愿式开发', '请先写一句愿望')
+            return
+        if not path.lower().endswith('.eprj3') or not os.path.exists(path):
+            messagebox.showinfo('许愿式开发', '许愿式建板当前仅支持 .eprj3 工程（嘉立创 EDA）。\n当前工程：' + path)
+            return
+        self.wish_sum.config(text='智能体规划中：选型 → 真库核验 → 系统库封装核验 → 独立 Critic…')
+        self.wish_run_btn.config(state='disabled')
+
+        def work():
+            try:
+                from wishful_repro import WishfulReproAgent
+                from lcsc import LCSCSupply
+                token = backend.lcsc_token()
+                supply = LCSCSupply(token=token) if token else None
+                agent = WishfulReproAgent(supply=supply)
+                plan = agent.plan(wish, path)
+                self._wishful_agent = agent
+                self._wishful_plan_obj = plan
+                self.q.put(('wishful_plan', plan.to_dict()))
+            except Exception as e:
+                self.q.put(('log', ('许愿规划失败：' + repr(e), 'err')))
+                self.q.put(('status', '许愿规划失败｜详见日志'))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _on_wishful_plan(self, d):
+        ok = d['approved']
+        critic = d.get('critic') or {}
+        self.wish_sum.config(text=(
+            f"方案{'已通过（可批准执行）' if ok else '未通过（不可执行）'}｜"
+            f"规划 {d['planner_label']}｜{d['rounds']} 轮｜"
+            f"真库核验 {d['verified_parts']}｜独立 Critic："
+            f"{'批准' if critic.get('approved') else '否决'}"
+            + (f"｜问题 {len(d['issues'])}" if d['issues'] else '')))
+        self.wish_txt_out.delete('1.0', 'end')
+        self.wish_txt_out.insert('1.0', json.dumps(d, ensure_ascii=False, indent=2)[:14000])
+        self.wish_run_btn.config(state='normal' if ok else 'disabled')
+
+    def _wishful_run(self):
+        plan = getattr(self, '_wishful_plan_obj', None)
+        agent = getattr(self, '_wishful_agent', None)
+        if not plan or not agent or not getattr(plan, 'approved', False):
+            messagebox.showinfo('许愿式开发', '请先生成并通过方案（①）')
+            return
+        if not self.wish_approve.get():
+            messagebox.showwarning('HITL 门控', '未批准绝不写入 EDA：请勾选「批准真实建板」。')
+            return
+        path = self.path_var.get().strip()
+        self.wish_sum.config(text='真实建板执行中：新建 EDA 工程 → 放件 → 自动连线 → '
+                                  '导入 PCB → 布局布线 → DRC/官方校验（约 2-4 分钟）…')
+        self.wish_run_btn.config(state='disabled')
+        name = 'ChipRevive 许愿式复刻板 ' + time.strftime('%m%d_%H%M%S')
+
+        def work():
+            try:
+                res = agent.execute(plan, path, name=name, hitl=lambda _s: True)
+                self.q.put(('wishful_result', res))
+                if res.get('status') == 'REPRO_OK':
+                    proj, sid = None, None
+                    for s in self.rv.sessions():
+                        p = (s.get('path') or '').replace('\\', '/')
+                        if s.get('status') == 'alive' and '许愿式' in p:
+                            proj, sid = s.get('path'), s['sessionId']
+                            break
+                    if proj and sid:
+                        self.q.put(('wishful_project', proj))
+                        png, meta = self.rv.capture(sid, mode='sch')
+                        self.q.put(('real_img', (png, meta, proj)))
+            except Exception as e:
+                self.q.put(('log', ('真实建板失败：' + repr(e), 'err')))
+                self.q.put(('status', '真实建板失败｜详见日志'))
+            finally:
+                self.q.put(('wishful_done', None))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _on_wishful_result(self, res):
+        status = res.get('status')
+        rep = res.get('report') or {}
+        if status == 'REPRO_OK':
+            diff = (rep.get('schematic') or {}).get('diff') or {}
+            drc = ((rep.get('reopen') or {}).get('pcb') or {}).get('drc')
+            self.wish_sum.config(text=(
+                f"REPRO_OK｜网表 {diff.get('pins', '?')} 引脚、"
+                f"差异 {len(diff.get('diffs', []))} 条｜DRC {drc}｜真实图已抓取"))
+        else:
+            self.wish_sum.config(text=f'执行结果：{status}（详见下方报告）')
+        out = json.dumps({k: v for k, v in res.items() if k != 'plan'},
+                         ensure_ascii=False, indent=2, default=str)
+        self.wish_txt_out.delete('1.0', 'end')
+        self.wish_txt_out.insert('1.0', out[:14000])
+
     def _start_writeback(self):
         if not self.approve.get():
             messagebox.showwarning('未批准', '请先勾选批准真实写入')
@@ -1189,6 +1317,14 @@ class App:
                         continue  # 工程已切换：丢弃过期真实图，防止张冠李戴
                     self.real_var.set(True)
                     self._pv_show_real(png, reset=True)
+                elif kind == 'wishful_plan':
+                    self._on_wishful_plan(val)
+                elif kind == 'wishful_result':
+                    self._on_wishful_result(val)
+                elif kind == 'wishful_project':
+                    self.path_var.set(val)
+                elif kind == 'wishful_done':
+                    self.wish_run_btn.config(state='normal')
                 elif kind == 'result':
                     res = val
                     rep = res['report']

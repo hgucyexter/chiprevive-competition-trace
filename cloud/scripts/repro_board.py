@@ -73,6 +73,8 @@ class Lceda:
         p = subprocess.run(cmd, capture_output=True, text=True,
                            encoding="utf-8", errors="replace",
                            timeout=timeout / 1000 + 30)
+        self.last_raw = (p.stdout or "")[-4000:]
+        self.last_err = (p.stderr or "")[-1500:]
         for line in reversed(p.stdout.strip().splitlines()):
             line = line.strip()
             if line.startswith("{"):
@@ -125,84 +127,98 @@ def _focus_window(word: str):
     return False
 
 
+
+class RECT(ctypes.Structure):
+    _fields_ = [('l', ctypes.c_long), ('t', ctypes.c_long),
+                ('r', ctypes.c_long), ('b', ctypes.c_long)]
+
+
+
 def _win_click_confirm(project_word: str):
+    """点掉 lceda-pro 的模态层警告弹窗（gdigrab+PIL 定位 + 点击后验证）。
+
+    经验教训（实测）：
+      - GetPixel 在 gdi32 且逐像素过慢；BitBlt 对 Electron GPU 合成窗口抓不全；
+      - 弹窗是 Electron 内渲染（不是独立 Win32 窗口），主窗口 TOPMOST 会盖住它；
+      - 注入点击对管理员进程受 UIPI 限制的说法不成立，真正原因是抓图通道。
+    gdigrab 与 ffmpeg 截帧一致，配合 PIL 是可靠通道；点击后二次抓帧验证。
+    """
     try:
         u = ctypes.windll.user32
         u.SetProcessDPIAware()
     except Exception:
         return False
-    found = []
 
-    @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
-    def cb(h, lp):
-        if u.IsWindowVisible(h):
-            n = u.GetWindowTextLengthW(h)
-            if n:
-                b = ctypes.create_unicode_buffer(n + 1)
-                u.GetWindowTextW(h, b, n + 1)
-                if project_word in b.value:
-                    found.append(h)
-        return True
+    def enum(title_match):
+        out = []
 
-    u.EnumWindows(cb, 0)
-    if not found:
+        @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+        def cb(h, lp):
+            if u.IsWindowVisible(h):
+                n = u.GetWindowTextLengthW(h)
+                if n:
+                    b = ctypes.create_unicode_buffer(n + 1)
+                    u.GetWindowTextW(h, b, n + 1)
+                    if title_match(b.value):
+                        out.append(h)
+            return True
+
+        u.EnumWindows(cb, 0)
+        return out
+
+    mains = enum(lambda t: project_word in t)
+    if not mains:
         return False
-
-    class RECT(ctypes.Structure):
-        _fields_ = [("l", ctypes.c_long), ("t", ctypes.c_long),
-                    ("r", ctypes.c_long), ("b", ctypes.c_long)]
-
-    h = found[0]
+    h = mains[0]
+    tmpdir = tempfile.mkdtemp(prefix='cr_confirm_')
+    png = os.path.join(tmpdir, 'frame.png')
     try:
-        u.ShowWindow(h, 3)
-        # 置顶 + 抢焦点，否则点击会落在前台其它窗口上
+        # 关键：整个点击/验证期间保持 TOPMOST（否则其他应用窗口会盖住弹窗，
+        # gdigrab 抓到的就是别的应用画面）；结束后才还原。
         u.SetWindowPos(h, -1, 0, 0, 0, 0, 0x43)
-        k32 = ctypes.windll.kernel32
-        fg = u.GetForegroundWindow()
-        cur = k32.GetCurrentThreadId()
-        fg_tid = u.GetWindowThreadProcessId(fg, None) if fg else 0
-        tgt_tid = u.GetWindowThreadProcessId(h, None)
-        if fg_tid and fg_tid != cur:
-            u.AttachThreadInput(cur, fg_tid, True)
-        if tgt_tid and tgt_tid != cur:
-            u.AttachThreadInput(cur, tgt_tid, True)
-        u.BringWindowToTop(h)
-        u.SetForegroundWindow(h)
-        u.SwitchToThisWindow(h, True)
-        if tgt_tid and tgt_tid != cur:
-            u.AttachThreadInput(cur, tgt_tid, False)
-        if fg_tid and fg_tid != cur:
-            u.AttachThreadInput(cur, fg_tid, False)
-        time.sleep(0.5)
-        r = RECT()
-        u.GetWindowRect(h, ctypes.byref(r))
-        cx, cy = (r.l + r.r) // 2, (r.t + r.b) // 2
-        # 扫描弹窗区域蓝色「确认」按钮的像素质心（DPI/窗口尺寸变化也稳定）
-        dc = u.GetDC(0)
-        xs, ys = [], []
-        try:
-            for yy in range(max(0, cy - 120), min(u.GetSystemMetrics(1), cy + 320), 4):
-                for xx in range(max(0, cx - 320), min(u.GetSystemMetrics(0), cx + 320), 4):
-                    px = u.GetPixel(dc, xx, yy)
-                    rr, gg, bb = px & 0xFF, (px >> 8) & 0xFF, (px >> 16) & 0xFF
-                    if bb > 180 and 100 < gg < 190 and rr < 80:
-                        xs.append(xx)
-                        ys.append(yy)
-        finally:
-            u.ReleaseDC(0, dc)
-        if len(xs) >= 20:
-            x, y = sum(xs) // len(xs), sum(ys) // len(ys)
-        else:
-            x, y = cx + 102, cy + 104  # 兜底
-        u.SetCursorPos(int(x), int(y))
-        time.sleep(0.15)
-        u.mouse_event(0x0002, 0, 0, 0, 0)
-        u.mouse_event(0x0004, 0, 0, 0, 0)
         time.sleep(0.6)
-        u.SetWindowPos(h, -2, 0, 0, 0, 0, 0x43)
-    except Exception:
-        pass
-    return True
+        for _attempt in range(3):
+            r = RECT()
+            u.GetWindowRect(h, ctypes.byref(r))
+            box = (max(0, r.l + 300), max(0, r.t + 250),
+                   max(0, r.l + 1650), max(0, r.t + 900))
+            hit = None
+            try:
+                subprocess.run(
+                    ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y',
+                     '-f', 'gdigrab', '-draw_mouse', '0', '-i', 'desktop',
+                     '-frames:v', '1', png],
+                    capture_output=True, timeout=30)
+                hit = _shot_center_blue_button(png, box)
+            except Exception:
+                hit = None
+            if not hit:
+                return False  # 屏幕上已无弹窗按钮
+            x, y = hit
+            u.SetCursorPos(int(x), int(y))
+            time.sleep(0.2)
+            u.mouse_event(0x0002, 0, 0, 0, 0)
+            u.mouse_event(0x0004, 0, 0, 0, 0)
+            time.sleep(1.5)
+            # 验证：再抓一帧，按钮应已消失
+            try:
+                subprocess.run(
+                    ['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y',
+                     '-f', 'gdigrab', '-draw_mouse', '0', '-i', 'desktop',
+                     '-frames:v', '1', png],
+                    capture_output=True, timeout=30)
+                gone = _shot_center_blue_button(png, box) is None
+            except Exception:
+                gone = False
+            if gone:
+                return True
+        return False
+    finally:
+        try:
+            u.SetWindowPos(h, -2, 0, 0, 0, 0, 0x43)  # 还原非置顶
+        except Exception:
+            pass
+        shutil.rmtree(tmpdir, ignore_errors=True)
 
 
 def _wait_popen_with_dialog(proc, project_word, timeout=180):
@@ -524,16 +540,13 @@ def _window_shot(word: str, png: str):
 
 
 def _wait_project(lc: "Lceda", sid: str, timeout: float = 30.0):
-    """等工程树加载完：open 之后 getCurrentProjectInfo 可能短暂为 undefined。"""
+    """尽力等待工程树加载；超时不阻断（实测 getCurrentProjectInfo 可能长期为
+    undefined，但 createProject/网表等后续 API 均正常，不应据此中断）。"""
     code = ("try { const i = await eda.dmt_Project.getCurrentProjectInfo();"
             " return i ? {uuid: i.uuid, root: i.teamUuid, name: i.friendlyName} : null; }"
             " catch (e) { return {err: String(e)}; }")
     t0 = time.time()
-    tick = 0
     while time.time() - t0 < timeout:
-        if tick % 6 == 0:
-            _focus_window('嘉立创EDA')
-        tick += 1
         try:
             v = lc.value(sid, code, timeout=20000)
         except Exception:
@@ -541,7 +554,7 @@ def _wait_project(lc: "Lceda", sid: str, timeout: float = 30.0):
         if isinstance(v, dict) and v.get("uuid"):
             return v
         time.sleep(0.8)
-    raise RuntimeError("等待工程就绪超时（getCurrentProjectInfo 始终为空）")
+    return None
 
 
 def validate_file(lc: Lceda, path: str):
@@ -569,7 +582,7 @@ def run(args):
     expected = repro.netlist_of(src_ir)
     log = {"source": os.path.abspath(args.source), "spec": os.path.abspath(args.spec),
            "started": time.strftime("%Y-%m-%d %H:%M:%S")}
-    say = lambda s: print(s, flush=True)
+    say = lambda s: print(time.strftime('[%H:%M:%S] ') + s, flush=True)
 
     say("== ChipRevive 真复刻：%s -> 嘉立创EDA ==============" % os.path.basename(args.source))
     say("[1/9] 读源工程（ChipRevive eprj3 reader）")
@@ -582,12 +595,20 @@ def run(args):
     # 先从当前会话推出工程根目录（lceda-pro 的 projects 根），并保留一个已有工程
     # 作为“辅助会话”——createProject 需要在有当前工程的会话里调用。
     helper_path = args.helper_project or ""
-    root = args.projects_root or ""
+    # 显式 helper 时 root 直接取其父目录（sessions 里可能残留相对 path 的会话）
+    root = args.projects_root or (
+        os.path.dirname(os.path.abspath(helper_path)) if helper_path else "")
     for s in lc.sessions():
-        if s.get("path") and os.path.isdir(s["path"]):
-            helper_path = helper_path or s["path"]
-            root = root or os.path.dirname(s["path"])
+        p = s.get("path") or ""
+        if p and os.path.isdir(p):
+            ap = os.path.abspath(p)  # 会话 path 可能是相对路径（CLI 相对 cwd）
+            helper_path = helper_path or ap
+            root = root or os.path.dirname(ap)
             break
+    # root 必须真的是 projects 根（含 .eprj3 子目录），否则回落默认候选
+    if root and not any(d.endswith(".eprj3") for d in os.listdir(root)
+                        if os.path.isdir(os.path.join(root, d))):
+        root = ""
     if not root:
         for cand in (os.path.join(os.path.expanduser("~"), "Documents",
                                   "LCEDA-Pro", "projects"),
@@ -598,34 +619,79 @@ def run(args):
     if not helper_path and os.path.isdir(root or ""):
         cands = [os.path.join(root, d) for d in os.listdir(root)
                  if d.endswith(".eprj3")]
+        # 跳过许愿式建板的中间残骸工程（导入中断时可能未就绪）
+        healthy = [c for c in cands if "许愿式复刻板" not in os.path.basename(c)]
+        cands = healthy or cands
         if cands:
             helper_path = max(cands, key=os.path.getmtime)
     if not root or not helper_path:
         raise RuntimeError("找不到 lceda-pro 工程根目录/辅助工程，请用 --projects-root/--helper-project 指定")
+    # 冷启动 EDA 服务：温启动下新建工程的目录落盘可能延迟数分钟（实测），
+    # taskkill/stop 后的首次 createProject 则在 ~10s 内落盘
+    pre = set(os.listdir(root))  # 必须在 open 之前采样：工程目录常随 open 落盘
+    say("      projects 根：%s" % root)
+    try:
+        lc.cli("stop", timeout=30)
+        time.sleep(3)
+    except Exception:
+        pass
     lc.close_all()
     time.sleep(0.8)
-    r = lc.cli("open", "--path", helper_path, "--no-headless", timeout=90)
+    r = lc.cli("open", "--path", helper_path,
+               *(["--headless"] if args.no_window else ["--no-headless"]),
+               timeout=90)
     if not r.get("ok"):
         raise RuntimeError("无法打开辅助会话：%s" % json.dumps(r)[:300])
+    # Electron 后台窗口会被节流（写盘/渲染挂起）：把 EDA 窗口拉到前台再继续
+    _focus_window('嘉立创EDA')
     helper = r["value"]["sessionId"]
     _wait_project(lc, helper)
-    pre = set(os.listdir(root))
-    created = lc.value(helper, """
+    # 注意：工程目录常在 open/wait 期间就已落盘（=工程树加载完成时刻），
+    # 因此 pre 必须在 open helper 之前采样（见下方），且先检查"已存在"再创建。
+    pre_check = [d for d in os.listdir(root)
+                 if d not in pre and d.startswith(args.name.split(" ")[0])]
+    folder = None
+    if pre_check:
+        folder = os.path.join(root, pre_check[0])
+        say("      工程目录已随会话打开落盘：%s" % os.path.basename(folder))
+    if not folder:
+        created = lc.value(helper, """
 const name = __CLI__.args.friendly;
 const pid = await eda.dmt_Project.createProject(name, __CLI__.args.pname, undefined, undefined, __CLI__.args.desc);
 return {pid};
 """, {"friendly": args.name, "pname": args.project_name,
       "desc": "ChipRevive 真复刻：由旧工程按网表重建（自动生成，勿手改）"})
     time.sleep(1.5)
-    folder = None
-    for _ in range(20):
+    exact = os.path.join(root, args.name)
+    exact_eprj3 = os.path.join(root, args.name + '.eprj3')
+    for k in range(240):
+        if folder:
+            break
+        if os.path.isdir(exact):
+            folder = exact
+            break
+        if os.path.isdir(exact_eprj3):
+            folder = exact_eprj3
+            break
         new = [d for d in os.listdir(root) if d not in pre]
         if new:
             folder = os.path.join(root, new[0])
             break
+        if k % 10 == 9:
+            _focus_window('嘉立创EDA')  # 防后台节流挂起
+            say('      等待工程目录落盘… %ds' % int(k / 2))
         time.sleep(0.5)
     if not folder:
         folder = _project_folder(root, args.name)
+    if not folder:
+        # 目录可能延迟落盘且不带 .eprj3 后缀：再宽限一轮并按前缀匹配
+        for _ in range(30):
+            new = [d for d in os.listdir(root)
+                   if d not in pre and d.startswith(args.name.split(" ")[0])]
+            if new:
+                folder = os.path.join(root, new[0])
+                break
+            time.sleep(0.5)
     if not folder:
         raise RuntimeError("找不到新建的工程目录：%s" % args.name)
     lc.cli("session", "close", "--session", helper, "--destroy")
@@ -662,6 +728,9 @@ return {pid};
         "autoWire": auto_wire, "netlist": expected,
         "pageUuid": meta["pageUuid"]}, timeout=180000)
     log["placed"] = placed
+    if not isinstance(placed, dict) or "parts" not in placed:
+        raise RuntimeError("JS_PLACE 返回异常：%s" % str(
+            getattr(lc, "last_raw", "") + " | ERR " + str(getattr(lc, "last_err", "")))[:600])
     for p in placed["parts"]:
         say("      %-3s %-9s %-18s %s  %s" % (
             p["ref"], p.get("lcsc", ""), p.get("device", "?"),

@@ -245,40 +245,55 @@ class LcedaLibVerifier:
                     pass
         return {'ok': False, 'error': (p.stdout or p.stderr or '')[-300:]}
 
-    def inspect(self, codes: List[str]) -> Dict[str, dict]:
-        todo = [c for c in dict.fromkeys(codes) if c and c not in self._cache]
-        if not todo:
-            return {c: self._cache[c] for c in codes if c in self._cache}
-        r = self._cli('open', '--no-headless', timeout=90)
-        if not r.get('ok'):
-            return {}
-        sid = (r.get('value') or {}).get('sessionId')
-        if not sid:
-            return {}
+    def search_candidates(self, keyword: str, project_path: str = '',
+                          limit: int = 6) -> List[dict]:
+        """在嘉立创 EDA 系统库真实搜索器件候选（辅助规划 Agent 选型）。"""
+        if not os.path.isfile(self.cli):
+            return []
+        target = os.path.abspath(project_path) if project_path else ''
+        args = [self.cli, 'open']
+        if target:
+            args += ['--path', target]
+        args.append('--no-headless')
         try:
-            js = ('const out = {}; for (const c of __CLI__.args.codes) { '
-                  'try { const d = await eda.lib_Device.getByLcscIds(c); '
-                  'const it = Array.isArray(d) ? d[0] : d; '
-                  'out[c] = it ? {name: it.name || "", description: (it.description || "").slice(0,120), '
-                  'footprint: it.footprintName || ""} : null; } '
-                  'catch(e) { out[c] = {error: String(e)}; } } return out;')
-            fd, path = tempfile.mkstemp(suffix='.js', prefix='cr_libchk_')
+            p = subprocess.run(args, capture_output=True, text=True,
+                               encoding='utf-8', errors='replace', timeout=120)
+            sid = None
+            for line in reversed((p.stdout or '').strip().splitlines()):
+                line = line.strip()
+                if line.startswith('{'):
+                    obj = json.loads(line)
+                    if obj.get('ok'):
+                        sid = (obj.get('value') or {}).get('sessionId')
+                    break
+            if not sid:
+                return []
+        except Exception:
+            return []
+        try:
+            time.sleep(2.0)
+            js = ('const r = await eda.lib_Device.search(__CLI__.args.kw,'
+                  ' undefined, undefined, 2, __CLI__.args.limit, 1);'
+                  ' const arr = Array.isArray(r) ? r : (r && (r.items || r.list || [])) || [];'
+                  ' return arr.slice(0, __CLI__.args.limit).map(x => ({'
+                  ' name: x.name || "", description: (x.description || "").slice(0, 90)}));')
+            fd, path = tempfile.mkstemp(suffix='.js', prefix='cr_libsrch_')
             os.close(fd)
             try:
                 with open(path, 'w', encoding='utf-8') as f:
                     f.write(js)
-                p = subprocess.run(
+                p2 = subprocess.run(
                     [self.cli, 'invoke', '--session', sid, '--code-file', path,
-                     '--timeout', '60000', '--args',
-                     json.dumps({'codes': todo}, ensure_ascii=False)],
+                     '--timeout', '45000', '--args',
+                     json.dumps({'kw': keyword, 'limit': limit}, ensure_ascii=False)],
                     capture_output=True, text=True, encoding='utf-8',
-                    errors='replace', timeout=90)
-                for line in reversed((p.stdout or '').strip().splitlines()):
+                    errors='replace', timeout=70)
+                for line in reversed((p2.stdout or '').strip().splitlines()):
                     line = line.strip()
                     if line.startswith('{'):
                         obj = json.loads(line)
                         if obj.get('ok'):
-                            self._cache.update(obj.get('value') or {})
+                            return obj.get('value') or []
                         break
             finally:
                 try:
@@ -287,6 +302,75 @@ class LcedaLibVerifier:
                     pass
         finally:
             self._cli('session', 'close', '--session', sid, '--destroy', timeout=40)
+        return []
+
+    def inspect(self, codes: List[str], project_path: str = '') -> Dict[str, dict]:
+        todo = [c for c in dict.fromkeys(codes) if c and c not in self._cache]
+        if not todo:
+            return {c: self._cache[c] for c in codes if c in self._cache}
+        # 库查询需要已激活工程上下文：打开源工程（可见会话，getByLcscIds 实测仅在 UI 会话可用）
+        if not os.path.isfile(self.cli):
+            return {}
+        target = os.path.abspath(project_path) if project_path else ''
+        for attempt in range(2):
+            args = [self.cli, 'open']
+            if target:
+                args += ['--path', target]
+            args.append('--no-headless')
+            try:
+                p = subprocess.run(args, capture_output=True, text=True,
+                                   encoding='utf-8', errors='replace', timeout=120)
+                sid = None
+                for line in reversed((p.stdout or '').strip().splitlines()):
+                    line = line.strip()
+                    if line.startswith('{'):
+                        obj = json.loads(line)
+                        if obj.get('ok'):
+                            sid = (obj.get('value') or {}).get('sessionId')
+                        break
+                if not sid:
+                    continue
+            except Exception:
+                continue
+            try:
+                time.sleep(2.5)
+                js = ('const out = {}; for (const c of __CLI__.args.codes) { '
+                      'try { const d = await eda.lib_Device.getByLcscIds(c); '
+                      'const it = Array.isArray(d) ? d[0] : d; '
+                      'out[c] = it ? {name: it.name || "", description: (it.description || "").slice(0,160), '
+                      'footprint: it.footprintName || ""} : null; } '
+                      'catch(e) { out[c] = {error: String(e)}; } } return out;')
+                fd, path = tempfile.mkstemp(suffix='.js', prefix='cr_libchk_')
+                os.close(fd)
+                try:
+                    with open(path, 'w', encoding='utf-8') as f:
+                        f.write(js)
+                    p2 = subprocess.run(
+                        [self.cli, 'invoke', '--session', sid, '--code-file', path,
+                         '--timeout', '60000', '--args',
+                         json.dumps({'codes': todo}, ensure_ascii=False)],
+                        capture_output=True, text=True, encoding='utf-8',
+                        errors='replace', timeout=90)
+                    for line in reversed((p2.stdout or '').strip().splitlines()):
+                        line = line.strip()
+                        if line.startswith('{'):
+                            obj = json.loads(line)
+                            if obj.get('ok'):
+                                val = obj.get('value') or {}
+                                got = {k: v for k, v in val.items()
+                                       if isinstance(v, dict) and 'error' not in v}
+                                self._cache.update(got)
+                                if got:
+                                    return {c: self._cache[c]
+                                            for c in codes if c in self._cache}
+                            break
+                finally:
+                    try:
+                        os.remove(path)
+                    except OSError:
+                        pass
+            finally:
+                self._cli('session', 'close', '--session', sid, '--destroy', timeout=40)
         return {c: self._cache[c] for c in codes if c in self._cache}
 
 
@@ -303,7 +387,7 @@ def pin_count_from_desc(info: dict) -> Optional[int]:
 
 class WishfulReproAgent:
     def __init__(self, planner=None, critic=None, supply=None,
-                 hitl=None, diagnostics=None, max_rounds: int = 3,
+                 hitl=None, diagnostics=None, max_rounds: int = 4,
                  lib_verifier=None):
         self.planner = planner or get_llm(role=PLANNER_ROLE)
         self.generator_for_critic = get_llm(role=PLANNER_ROLE)
@@ -318,8 +402,51 @@ class WishfulReproAgent:
         self.diagnostics = diagnostics or Diagnostics()
         self.max_rounds = max(1, int(max_rounds))
 
-    def _verify_parts(self, parts: dict) -> Dict[str, str]:
-        """真库核验：真实立创 MCP 逐件查，返回 {lcsc: status}。"""
+    def _verify_parts(self, parts: dict, allow_refresh: bool = True) -> Dict[str, str]:
+        """真库核验：真实立创 MCP 逐件查，返回 {lcsc: status}。
+
+        本机 OAuth 缓存过期时自动调用官方 refresh 脚本续期并重试一次；
+        无凭证时如实返回 unknown（调用方会保守拒绝，不臆造核验结果）。
+        """
+        out: Dict[str, str] = {}
+        for pass_no in (1, 2):
+            out = self._verify_parts_once(parts)
+            if out and any(v != 'unknown' for v in out.values()):
+                return out
+            if pass_no == 1 and allow_refresh:
+                refreshed = self._refresh_oauth()
+                if not refreshed:
+                    break
+                # 重建 supply 后重试
+                self.supply = None
+        return out
+
+    def _refresh_oauth(self) -> bool:
+        import glob as _glob
+        cands = []
+        for pat in (os.path.join(os.path.dirname(ROOT), 'adapters',
+                                 'lcsc_oauth_direct.py'),
+                    os.path.join(os.path.dirname(ROOT), 'local_wiring',
+                                 'lcsc_oauth_direct.py')):
+            if os.path.isfile(pat):
+                cands.append(pat)
+        cands += _glob.glob(os.path.join(ROOT, '..', 'local_wiring',
+                                         'lcsc_oauth_direct.py'))
+        cred = os.path.join(os.environ.get('LOCALAPPDATA', ''),
+                            'ChipRevive', 'lcsc_oauth.json')
+        if not os.path.isfile(cred) or not cands:
+            self.diagnostics.record('WISHFUL_OAUTH_REFRESH_UNAVAILABLE',
+                                    'no refresh script or cred file')
+            return False
+        try:
+            subprocess.run([sys.executable, cands[0], '--refresh'],
+                           capture_output=True, text=True, timeout=60)
+            return os.path.isfile(cred)
+        except Exception as e:
+            self.diagnostics.record('WISHFUL_OAUTH_REFRESH_FAILED', str(e))
+            return False
+
+    def _verify_parts_once(self, parts: dict) -> Dict[str, str]:
         out: Dict[str, str] = {}
         if self.supply is None:
             try:
@@ -387,6 +514,11 @@ class WishfulReproAgent:
                 ]))
             except Exception as e:
                 issues.append(f'PLANNER_PARSE_FAILED：{e}')
+                if r < self.max_rounds:
+                    user += ('\n\n上一轮回复解析失败（未返回合法 JSON 对象）。'
+                             '请重新输出，且只输出一个完整 JSON 对象，'
+                             '不要包含 Markdown、解释或其它文字。')
+                    continue
                 break
             issues = validate_spec(spec, ir)
             if issues:
@@ -404,7 +536,9 @@ class WishfulReproAgent:
                              + json.dumps(bad, ensure_ascii=False))
                 continue
             # 系统库真实封装/引脚数核验（防止把 1x40P 排针误当成 1x2P）
-            lib_info = self.lib.inspect(list(verified.keys())) if self.lib else {}
+            lib_info = (self.lib.inspect(list(verified.keys()),
+                                         project_path=source_path)
+                        if self.lib else {})
             missing_lib = [c for c in verified if c not in lib_info]
             if missing_lib:
                 issues.append(f'WISHFUL_LIB_UNVERIFIED：系统库封装核验缺失 {missing_lib}')
@@ -426,8 +560,25 @@ class WishfulReproAgent:
             if lib_bad:
                 issues.append('WISHFUL_PIN_MISMATCH：' + '；'.join(lib_bad))
                 if r < self.max_rounds:
+                    # 工具辅助选型：在系统库里按源器件描述真实搜索候选给 Agent
+                    hints = []
+                    for ref, rec in spec['parts'].items():
+                        code = str((rec or {}).get('lcsc') or '')
+                        info = lib_info.get(code) or {}
+                        npin = pin_count_from_desc(info)
+                        want = pad_count.get(str(ref) or '', 0)
+                        if npin and want and npin != want:
+                            kw = str(rec.get('value') or '') or '排针'
+                            cands = self.lib.search_candidates(
+                                kw, project_path=source_path, limit=6)
+                            ok_c = [c for c in cands
+                                    if pin_count_from_desc(c) == want]
+                            hints.append(
+                                f'{ref}（需 {want} 脚）系统库真实候选：'
+                                + json.dumps(ok_c or cands[:3], ensure_ascii=False))
                     user += ('\n\n上一轮选型与嘉立创 EDA 系统库真实封装/引脚数不符，'
-                             '请更换为匹配引脚数的真实现货料号：\n' + '\n'.join(lib_bad))
+                             '必须改为以下系统库真实候选之一（引脚数匹配且需现货）：\n'
+                             + '\n'.join(hints or lib_bad))
                 continue
             context = (
                 '【芯活工具层已保证的事实】\n'
@@ -461,7 +612,8 @@ class WishfulReproAgent:
                           is_fallback=is_fallback)
 
     def execute(self, plan: PlanResult, source_path: str, name: str = 'ChipRevive 许愿复刻板',
-                hitl=None, script: str = '') -> dict:
+                hitl=None, script: str = '', helper_project: str = '',
+                no_window: bool = False) -> dict:
         """HITL 批准后才调用真实 EDA 执行器；默认 AutoDeny。"""
         gate = self.hitl if hitl is None else as_hitl(hitl)
         subject = f'许愿式真实 EDA 建板：{plan.wish} | {os.path.basename(source_path)}'
@@ -482,6 +634,10 @@ class WishfulReproAgent:
                 rep_path = tf.name
             cmd = [sys.executable, script, '--source', source_path,
                    '--spec', spec_path, '--name', name, '--report', rep_path]
+            if helper_project:
+                cmd += ['--helper-project', helper_project]
+            if no_window:
+                cmd += ['--no-window']
             p = subprocess.run(cmd, capture_output=True, text=True,
                                encoding='utf-8', errors='replace', timeout=900)
             if not os.path.isfile(rep_path) or os.path.getsize(rep_path) == 0:
@@ -499,9 +655,10 @@ class WishfulReproAgent:
                 pass
 
     def run(self, wish: str, source_path: str, name='ChipRevive 许愿复刻板',
-            hitl=None, script='') -> dict:
+            hitl=None, script='', helper_project='', no_window=False) -> dict:
         plan = self.plan(wish, source_path)
-        return self.execute(plan, source_path, name=name, hitl=hitl, script=script)
+        return self.execute(plan, source_path, name=name, hitl=hitl, script=script,
+                            helper_project=helper_project, no_window=no_window)
 
 
 def _load_user_env():
@@ -532,12 +689,18 @@ def main():
     ap.add_argument('--name', default='ChipRevive 许愿复刻板')
     ap.add_argument('--approve-repro', action='store_true',
                     help='显式批准真实写 EDA 工程（默认 AutoDeny）')
+    ap.add_argument('--helper-project', default='',
+                    help='复刻用辅助工程（默认自动选取最近的健康工程）')
+    ap.add_argument('--no-window', action='store_true',
+                    help='全程 headless（无 UI 弹窗，导入用 force 模式）')
     ap.add_argument('--plan-only', action='store_true')
     ap.add_argument('--report', default='')
     args = ap.parse_args()
     agent = WishfulReproAgent(
         hitl=(lambda _s: True) if args.approve_repro else AutoDenyHITL())
-    result = agent.run(args.wish, args.source, name=args.name)
+    result = agent.run(args.wish, args.source, name=args.name,
+                       helper_project=args.helper_project,
+                       no_window=args.no_window)
     if args.plan_only and result.get('plan'):
         result = result['plan']
     text = json.dumps(result, ensure_ascii=False, indent=2)
