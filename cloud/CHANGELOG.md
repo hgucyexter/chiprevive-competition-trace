@@ -43,6 +43,13 @@
 - 离线 FallbackLLM 模式逐字节一致；真实 LLM 输出单独标注
 - 新增边界 6（`docs/known_boundaries.md`）：本机已注入真实 LLM/LCSC 凭证时直接跑离线套件会触达真实服务并导致 C14 桩冲突，须在子进程清除凭证后执行；同步更新 `docs/runbook.md` 验收清单为 9 套件 143 用例
 
+## v1.8（2026-12-31，007：芯活内部许愿式硬件开发智能体）
+
+- 新增 `src/wishful_repro.py`：`WishfulReproAgent` 把「愿望 + 源工程」经真实 LLM 规划 Agent 生成结构化规格，逐件真实立创 MCP 核验现货 + 嘉立创 EDA 系统库核验真实器件名/封装/引脚数，独立 Critic 结构化裁决，HITL 默认 AutoDeny，再调用 `scripts/repro_board.py` 真实建板。
+- `scripts/repro_board.py` 新增 `auto_wire` 几何求解器：在真实 EDA 会话内用 `sch_SourcePin.getGeometry` 读系统库引脚绝对坐标，按源网表自动综合正交连线，不再依赖 LLM 手画折线；修复居中层提示弹窗确认按钮像素定位与工程就绪窗口聚焦。
+- 真 API 实测：DeepSeek `deepseek-chat` 自主选型 C25804×2 + C124375，真库核验 instock、系统库确认 1x2P/0603 10kΩ、独立 Critic 批准；自动连线后编辑器网表逐引脚比对 **3/3 器件、6/6 引脚、3/3 网络、差异 0**。PCB 导入阶段因 lceda-pro V4.1.140 层提示弹窗自动确认不稳定，本轮尚未取得端到端 REPRO_OK（如实披露，不宣称全流程完成）。
+- 新增 `tests/test_v18.py` 11 项；全量离线护栏 16 套件 309/309。
+
 ## v1.7（2026-12-31，真复刻：在嘉立创EDA 里重造一块板）
 
 ### 1. 新增（真复刻闭环）

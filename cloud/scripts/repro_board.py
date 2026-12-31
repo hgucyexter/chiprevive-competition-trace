@@ -98,6 +98,33 @@ class Lceda:
 
 
 # ---------------- Windows 对话框兜底（层未开启提示） ----------------
+def _focus_window(word: str):
+    """把 lceda-pro 编辑器窗口置前（后台窗口可能不激活工程文档）。"""
+    try:
+        u = ctypes.windll.user32
+        found = []
+
+        @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+        def cb(h, lp):
+            if u.IsWindowVisible(h):
+                n = u.GetWindowTextLengthW(h)
+                if n:
+                    b = ctypes.create_unicode_buffer(n + 1)
+                    u.GetWindowTextW(h, b, n + 1)
+                    if word in b.value:
+                        found.append(h)
+            return True
+
+        u.EnumWindows(cb, 0)
+        if found:
+            u.ShowWindow(found[0], 3)
+            u.SetForegroundWindow(found[0])
+            return True
+    except Exception:
+        pass
+    return False
+
+
 def _win_click_confirm(project_word: str):
     try:
         u = ctypes.windll.user32
@@ -150,8 +177,23 @@ def _win_click_confirm(project_word: str):
         r = RECT()
         u.GetWindowRect(h, ctypes.byref(r))
         cx, cy = (r.l + r.r) // 2, (r.t + r.b) // 2
-        # 居中弹窗的「确认」按钮：窗口中心右下 (+102, +104)（V4.1.140 实测）
-        x, y = cx + 102, cy + 104
+        # 扫描弹窗区域蓝色「确认」按钮的像素质心（DPI/窗口尺寸变化也稳定）
+        dc = u.GetDC(0)
+        xs, ys = [], []
+        try:
+            for yy in range(max(0, cy - 120), min(u.GetSystemMetrics(1), cy + 320), 4):
+                for xx in range(max(0, cx - 320), min(u.GetSystemMetrics(0), cx + 320), 4):
+                    px = u.GetPixel(dc, xx, yy)
+                    rr, gg, bb = px & 0xFF, (px >> 8) & 0xFF, (px >> 16) & 0xFF
+                    if bb > 180 and 100 < gg < 190 and rr < 80:
+                        xs.append(xx)
+                        ys.append(yy)
+        finally:
+            u.ReleaseDC(0, dc)
+        if len(xs) >= 20:
+            x, y = sum(xs) // len(xs), sum(ys) // len(ys)
+        else:
+            x, y = cx + 102, cy + 104  # 兜底
         u.SetCursorPos(int(x), int(y))
         time.sleep(0.15)
         u.mouse_event(0x0002, 0, 0, 0, 0)
@@ -215,13 +257,84 @@ for (const p of __CLI__.args.placements) {
   } catch (e) { r.ok = false; r.error = String(e); }
   out.parts.push(r);
 }
-for (const w of __CLI__.args.wires) {
-  const r = {net: w.net};
-  try {
-    const a = await eda.sch_SourcePrimitiveWire.add({...base, line: w.line, net: w.net});
-    r.ok = a.ok; r.error = a.ok ? null : a.error;
-  } catch (e) { r.ok = false; r.error = String(e); }
-  out.wires.push(r);
+if (__CLI__.args.autoWire === true) {
+  // 几何求解器：从真实系统库引脚坐标 + 源网表自动综合正交连线，
+  // 不依赖 LLM 手画坐标（LLM 只做选型/布局/板框决策）。
+  const netlist = __CLI__.args.netlist || {};
+  const pinMap = {};
+  if (__CLI__.args.pageUuid) {
+    const tab = await eda.dmt_EditorControl.openDocument(__CLI__.args.pageUuid);
+    try { await eda.dmt_EditorControl.waitForDocumentReady(tab); } catch (e) {}
+    await new Promise(r => setTimeout(r, 500));
+  }
+  let all = [];
+  for (let k = 0; k < 5; k++) {
+    all = await eda.sch_PrimitiveComponent.getAll();
+    if ((all || []).some(c => c.designator && (c.designator in netlist))) break;
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  out.pinCount = (all || []).length;
+  for (const c of (all || [])) {
+    const ref = c.designator;
+    if (!ref || !(ref in netlist)) continue;
+    const g = await eda.sch_SourcePin.getGeometry({...base, primitiveId: c.primitiveId});
+    const mp = {};
+    for (const p of ((g && g.ok && g.value) || [])) mp[String(p.pinNumber)] = {x: p.x, y: p.y};
+    pinMap[ref] = mp;
+  }
+  out.pinMap = pinMap;
+  const groups = {};
+  for (const [ref, pmap] of Object.entries(netlist)) {
+    for (const [pin, net] of Object.entries(pmap)) {
+      const pt = (pinMap[ref] || {})[String(pin)];
+      if (!pt || !net) continue;
+      (groups[net] = groups[net] || []).push({ref, pin, x: pt.x, y: pt.y});
+    }
+  }
+  const nets = Object.keys(groups).sort();
+  const allPts = [].concat(...nets.map(n => groups[n]));
+  for (let idx = 0; idx < nets.length; idx++) {
+    const net = nets[idx];
+    const pts = groups[net].sort((a, b) => a.x - b.x || a.y - b.y);
+    if (pts.length < 2) return;
+    const lines = [];
+    const xs = new Set(pts.map(p => p.x));
+    if (xs.size === 1) {
+      lines.push([[pts[0].x, pts[0].y], [pts[pts.length - 1].x, pts[pts.length - 1].y]]);
+    } else {
+      const ys = pts.map(p => p.y);
+      let busY = (idx % 2 === 0) ? Math.max(...ys) + 10 * (idx + 1)
+                                  : Math.min(...ys) - 10 * (idx + 1);
+      // 避开其他网络引脚所在的 y 通道
+      for (let k = 0; k < 12; k++) {
+        const clash = allPts.some(p => groups[net].indexOf(p) < 0 && Math.abs(p.y - busY) < 2);
+        if (!clash) break;
+        busY += (idx % 2 === 0) ? 10 : -10;
+      }
+      const first = pts[0], last = pts[pts.length - 1];
+      lines.push([[first.x, first.y], [first.x, busY], [last.x, busY], [last.x, last.y]]);
+      for (let i = 1; i < pts.length - 1; i++) {
+        lines.push([[pts[i].x, pts[i].y], [pts[i].x, busY]]);
+      }
+    }
+    for (const line of lines) {
+      const r = {net, line, auto: true};
+      try {
+        const a = await eda.sch_SourcePrimitiveWire.add({...base, line, net});
+        r.ok = a.ok; r.error = a.ok ? null : a.error;
+      } catch (e) { r.ok = false; r.error = String(e); }
+      out.wires.push(r);
+    }
+  }
+} else {
+  for (const w of __CLI__.args.wires) {
+    const r = {net: w.net};
+    try {
+      const a = await eda.sch_SourcePrimitiveWire.add({...base, line: w.line, net: w.net});
+      r.ok = a.ok; r.error = a.ok ? null : a.error;
+    } catch (e) { r.ok = false; r.error = String(e); }
+    out.wires.push(r);
+  }
 }
 return out;
 '''
@@ -416,7 +529,11 @@ def _wait_project(lc: "Lceda", sid: str, timeout: float = 30.0):
             " return i ? {uuid: i.uuid, root: i.teamUuid, name: i.friendlyName} : null; }"
             " catch (e) { return {err: String(e)}; }")
     t0 = time.time()
+    tick = 0
     while time.time() - t0 < timeout:
+        if tick % 6 == 0:
+            _focus_window('嘉立创EDA')
+        tick += 1
         try:
             v = lc.value(sid, code, timeout=20000)
         except Exception:
@@ -537,10 +654,13 @@ return {pid};
 
     # ---------- 选真实器件 + 画导线 ----------
     say("[4/9] 从系统库按立创编号选真实器件并放置 + 画导线")
+    auto_wire = bool(spec["schematic"].get("auto_wire"))
     placed = lc.value(sid, JS_PLACE, {
         "projectId": meta["projectId"], "schematicName": meta["schematicName"],
         "pageName": meta["pageName"], "placements": spec["schematic"]["placements"],
-        "wires": spec["schematic"]["wires"]}, timeout=180000)
+        "wires": spec["schematic"].get("wires") or [],
+        "autoWire": auto_wire, "netlist": expected,
+        "pageUuid": meta["pageUuid"]}, timeout=180000)
     log["placed"] = placed
     for p in placed["parts"]:
         say("      %-3s %-9s %-18s %s  %s" % (

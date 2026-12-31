@@ -1,0 +1,91 @@
+{
+  "wish": "把 demo_sensor 电压分压小板复刻成可直接打样采购的最小板：R1/R2 用 0603 10kΩ 立创现货电阻，J1 用 2.54mm 1x2 排针，保持 VCC/SIG/GND 三网络不变",
+  "spec": {
+    "design_notes": "按源工程保留 R1、R2、J1 三个位号及 VCC/SIG/GND 三个网络：R1 跨接 VCC-SIG，R2 跨接 SIG-GND，J1 的 1 脚接 VCC、2 脚接 GND。R1/R2 选用 0603 封装 10kΩ 立创现货电阻，J1 选用 2.54mm 间距 1x2 直插排针；布局紧凑并留出 40mil 以上间距，导线由几何求解器按真实引脚坐标与源网表综合。",
+    "parts": {
+      "R1": {
+        "lcsc": "C25804",
+        "value": "10k",
+        "why": "0603 封装 10kΩ 厚膜电阻，立创商城现货常用料号，匹配源工程 10k 阻值与 0603 封装。"
+      },
+      "R2": {
+        "lcsc": "C25804",
+        "value": "10k",
+        "why": "与 R1 同规格，0603 封装 10kΩ 厚膜电阻，立创商城现货常用料号。"
+      },
+      "J1": {
+        "lcsc": "C124375",
+        "value": "HDR2",
+        "why": "2.54mm 间距 1x2 直插排针，立创商城现货常用料号，匹配源工程 HDR2 与 2.54mm 1x2 排针要求。"
+      }
+    },
+    "schematic": {
+      "auto_wire": true,
+      "placements": [
+        {
+          "ref": "R1",
+          "lcsc": "C25804",
+          "x": 1000,
+          "y": 1200,
+          "rotation": 0
+        },
+        {
+          "ref": "R2",
+          "lcsc": "C25804",
+          "x": 1000,
+          "y": 900,
+          "rotation": 0
+        },
+        {
+          "ref": "J1",
+          "lcsc": "C124375",
+          "x": 1400,
+          "y": 1050,
+          "rotation": 0
+        }
+      ]
+    },
+    "pcb": {
+      "outline_width": 1200,
+      "outline_height": 800,
+      "route_layers": [
+        1,
+        2
+      ],
+      "note": "双面板最小板框 1200mil x 800mil，容纳两个 0603 电阻与一个 2.54mm 1x2 排针；器件间距不小于 40mil，VCC/SIG/GND 按源网表在两层内完成布线。"
+    }
+  },
+  "planner_label": "llm:wishful_planner:deepseek-chat",
+  "critic": {
+    "approved": true,
+    "role": "independent_critic",
+    "issues": [],
+    "evidence": [
+      "源网表 R1(1=VCC,2=SIG)、R2(1=SIG,2=GND)、J1(1=VCC,2=GND) 与 design_notes 描述完全一致，无网络或位号矛盾。",
+      "R1/R2 选用 C25804（10kΩ、0603、±1%、100mW、75V）与源工程 10k 阻值及 0603 封装匹配，且立创 MCP 核验为 instock。",
+      "J1 选用 C124375（1x2P、2.54mm、直插、3A/250V）与源工程 HDR2 及 2.54mm 1x2 排针要求匹配，且为 instock。",
+      "设计仅涉及 VCC/SIG/GND 与无源电阻、排针，无电源直连低压 IO、无电平转换需求，未出现无依据的电气安全断言。",
+      "PCB 说明给出 1200mil×800mil 板框、双面布线、≥40mil 间距，与两个 0603 加一个 2.54mm 排针的规模相符，布局描述自洽。"
+    ]
+  },
+  "verified_parts": {
+    "C25804": "instock",
+    "C124375": "instock"
+  },
+  "lib_info": {
+    "C25804": {
+      "name": "0603WAF1002T5E",
+      "description": "电阻类型:厚膜电阻;阻值:10kΩ;精度:±1%;功率:100mW;工作电压:75V;温度系数:±100ppm/℃;",
+      "footprint": ""
+    },
+    "C124375": {
+      "name": "B-2100S02P-A110",
+      "description": "插针结构:1x2P;间距:2.54mm;行距:-;圆针/方针:方针;安装方式:直插;排数:单排;总PIN位数:2P;额定电流:3A;额定电压:250V;配合针长度:6mm;塑高:2.54mm;端接针长度:3mm;触头材质:黄铜;触头镀层:金",
+      "footprint": ""
+    }
+  },
+  "rounds": 1,
+  "issues": [],
+  "approved": true,
+  "is_fallback": false
+}
