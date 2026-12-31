@@ -1,0 +1,29 @@
+{
+  "source": "demo_sensor.eprj3",
+  "title": "demo_sensor 电压分压小板（嘉立创EDA 真复刻规格）",
+  "note": "源工程只有 10k/10k/HDR2 通用描述、无料号、无文档、未布线。下列真实料号由立创编号在嘉立创EDA 系统库中解析（lib_Device.getByLcscIds），与源值/封装一致；布局/连线为 ChipRevive 生成的单页原理图规格。",
+  "parts": {
+    "R1": {"lcsc": "C25804", "value": "10kΩ", "why": "0603 厚膜电阻 10kΩ ±1% 100mW（UNI-ROYAL 0603WAF1002T5E），对应源 10k/R0603"},
+    "R2": {"lcsc": "C25804", "value": "10kΩ", "why": "同 R1，对应源 10k/R0603"},
+    "J1": {"lcsc": "C124375", "value": "HDR-M_2.54_1x2P", "why": "1x2P 2.54mm 排针（对应源 HDR2/DIP 两脚插件）"}
+  },
+  "schematic": {
+    "placements": [
+      {"ref": "R1", "lcsc": "C25804", "x": 140, "y": 80, "rotation": 270},
+      {"ref": "R2", "lcsc": "C25804", "x": 140, "y": 20, "rotation": 270},
+      {"ref": "J1", "lcsc": "C124375", "x": 60, "y": 100, "rotation": 0}
+    ],
+    "wires": [
+      {"net": "VCC", "line": [[140, 100], [140, 110], [40, 110], [40, 105]]},
+      {"net": "SIG", "line": [[140, 60], [140, 40]]},
+      {"net": "GND", "line": [[40, 95], [40, 0], [140, 0]]}
+    ]
+  },
+  "pcb": {
+    "outline_layer": 11,
+    "outline_width": 10,
+    "outline_points": [0, -700, "L", 800, -700, 800, -100, 0, -100, 0, -700],
+    "route_layers": [1, 2],
+    "note": "板框 800×600 mil（20.32×15.24 mm），顶层/底层可用；布局与布线由 lceda-pro 自动引擎完成"
+  }
+}

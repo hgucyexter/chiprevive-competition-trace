@@ -166,10 +166,22 @@ def _extract_outline(seg) -> BoardOutline:
 
 
 def _count_copper_layers(seg) -> int:
-    return sum(
-        1 for rec in seg.resolve().values()
-        if rec.type == "LAYER" and rec.payload
-        and rec.payload.get("layerType") in COPPER_LAYER_TYPES)
+    """统计**启用**的铜层数量。
+
+    嘉立创EDA 模板会在 PCB 源文件中写出 32 个 InnerN（layerType=SIGNAL，
+    use=false）占位层；只按 layerType 计数会把 2 层板误读成 34 层
+    （v1.7 复刻实测发现）。`use` 缺失的旧夹具按启用计，保持向后兼容。
+    """
+    n = 0
+    for rec in seg.resolve().values():
+        if rec.type != "LAYER" or not rec.payload:
+            continue
+        if rec.payload.get("layerType") not in COPPER_LAYER_TYPES:
+            continue
+        if rec.payload.get("use") is False:
+            continue
+        n += 1
+    return n
 
 
 # ---------------------------------------------------------------- 工程

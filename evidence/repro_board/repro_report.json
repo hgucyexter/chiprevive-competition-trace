@@ -1,0 +1,251 @@
+{
+  "source": "C:\\Users\\11628\\WorkBuddy\\2026-12-28-20-35-16\\chiprevive_cloud\\data\\samples\\demo_sensor.eprj3",
+  "spec": "C:\\Users\\11628\\WorkBuddy\\2026-12-28-20-35-16\\chiprevive_cloud\\data\\samples\\demo_sensor.repro.json",
+  "started": "2026-12-31 14:26:53",
+  "project_dir": "D:/迁移/文档/LCEDA-Pro/projects\\ChipRevive 复刻板.eprj3",
+  "placed": {
+    "parts": [
+      {
+        "ref": "R1",
+        "lcsc": "C25804",
+        "device": "0603WAF1002T5E",
+        "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+        "manufacturer": "",
+        "description": "电阻类型:厚膜电阻;阻值:10kΩ;精度:±1%;功率:100mW;工作电压:7",
+        "ok": true,
+        "primitiveId": "0e840ae8553551df",
+        "error": null
+      },
+      {
+        "ref": "R2",
+        "lcsc": "C25804",
+        "device": "0603WAF1002T5E",
+        "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+        "manufacturer": "",
+        "description": "电阻类型:厚膜电阻;阻值:10kΩ;精度:±1%;功率:100mW;工作电压:7",
+        "ok": true,
+        "primitiveId": "a7da72137a62c19d",
+        "error": null
+      },
+      {
+        "ref": "J1",
+        "lcsc": "C124375",
+        "device": "HDR-M_2.54_1x2P",
+        "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+        "manufacturer": "",
+        "description": "",
+        "ok": true,
+        "primitiveId": "7fb3d0bc86f85199",
+        "error": null
+      }
+    ],
+    "wires": [
+      {
+        "net": "VCC",
+        "ok": true,
+        "error": null
+      },
+      {
+        "net": "SIG",
+        "ok": true,
+        "error": null
+      },
+      {
+        "net": "GND",
+        "ok": true,
+        "error": null
+      }
+    ]
+  },
+  "schematic": {
+    "expected": {
+      "R1": {
+        "1": "VCC",
+        "2": "SIG"
+      },
+      "R2": {
+        "1": "SIG",
+        "2": "GND"
+      },
+      "J1": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    "actual": {
+      "R1": {
+        "1": "VCC",
+        "2": "SIG"
+      },
+      "R2": {
+        "1": "SIG",
+        "2": "GND"
+      },
+      "J1": {
+        "1": "VCC",
+        "2": "GND"
+      }
+    },
+    "lcsc": {
+      "R1": "C25804",
+      "R2": "C25804",
+      "J1": "C124375"
+    },
+    "diff": {
+      "equal": true,
+      "diffs": [],
+      "pins": 6,
+      "nets": 3
+    }
+  },
+  "pcb_import": {
+    "ready": true,
+    "act": true,
+    "imported": true,
+    "componentCount": 3
+  },
+  "pcb_build": {
+    "outlineId": "3c2f67ed5a20c151",
+    "outlineLayer": 11,
+    "layout": {
+      "success": true,
+      "totalComponentsCount": 3,
+      "successComponentsCount": 3,
+      "failedComponents": [],
+      "duration": 282
+    },
+    "layoutMs": 342,
+    "route": {
+      "success": true,
+      "totalNetsCount": 3,
+      "successNetsCount": 3,
+      "failedNets": [],
+      "duration": 388
+    },
+    "routeMs": 454,
+    "saved": true,
+    "drc": {
+      "pass": true,
+      "state": "passed",
+      "totalCount": 0
+    },
+    "retried": false
+  },
+  "schema_fix": {
+    "sch/Schematic1/P1.esch2": {
+      "ATTR.bold": 156,
+      "PAD.display": 4,
+      "ATTR.italic": 2,
+      "PAD.padLen": 2
+    },
+    "pcb/PCB1.epcb2": {
+      "ATTR.bold": 18,
+      "PAD.display": 4,
+      "ATTR.italic": 2,
+      "PAD.padLen": 2,
+      "PREFERENCE.preferenceConfig": 1,
+      "PRIMITIVE.display": 3,
+      "trailing_pipe": 1
+    }
+  },
+  "validate": {
+    "sch": {
+      "ok": true,
+      "summary": {
+        "error": 0,
+        "warning": 1,
+        "info": 1,
+        "byCode": {
+          "COMPANION_MISSING": 1,
+          "REF_UNVERIFIABLE": 1
+        }
+      },
+      "errors": []
+    },
+    "pcb": {
+      "ok": true,
+      "summary": {
+        "error": 0,
+        "warning": 0,
+        "info": 1,
+        "byCode": {
+          "REF_UNVERIFIABLE": 1
+        }
+      },
+      "errors": []
+    }
+  },
+  "reopen": {
+    "netlist_diff": {
+      "equal": true,
+      "diffs": [],
+      "pins": 6,
+      "nets": 3
+    },
+    "parts": {
+      "R1": {
+        "lcsc": "C25804",
+        "value": "10kΩ",
+        "pins": {
+          "1": "VCC",
+          "2": "SIG"
+        }
+      },
+      "R2": {
+        "lcsc": "C25804",
+        "value": "10kΩ",
+        "pins": {
+          "1": "SIG",
+          "2": "GND"
+        }
+      },
+      "J1": {
+        "lcsc": "C124375",
+        "pins": {
+          "1": "VCC",
+          "2": "GND"
+        }
+      }
+    },
+    "pcb": {
+      "components": null,
+      "tracks": [
+        {
+          "net": "SIG",
+          "layer": 1,
+          "width_mil": 10
+        },
+        {
+          "net": "VCC",
+          "layer": 1,
+          "width_mil": 19.9999
+        },
+        {
+          "net": "VCC",
+          "layer": 1,
+          "width_mil": 19.9999
+        },
+        {
+          "net": "GND",
+          "layer": 1,
+          "width_mil": 10
+        },
+        {
+          "net": "GND",
+          "layer": 1,
+          "width_mil": 10
+        }
+      ],
+      "componentCount": 3,
+      "drc": {
+        "pass": true,
+        "state": "passed",
+        "totalCount": 0,
+        "failedItems": 0
+      }
+    }
+  },
+  "result": "REPRO_OK",
+  "finished": "2026-12-31 14:28:38",
+  "copied_to": "../.workbuddy/repro/out2\\ChipRevive 复刻板.eprj3"
+}

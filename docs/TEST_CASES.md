@@ -37,7 +37,7 @@ python cases/run_cases.py
 ================================================================
 汇总
 ================================================================
-  [PASS] 离线全量护栏（14 套件 290/290）（9.2s）
+  [PASS] 离线全量护栏（15 套件 298/298）（9.2s）
   [PASS] 多代理几何提案：默认拒绝 vs 显式批准（2.7s）
   [PASS] 许愿模式：13 专家 5 阶段 DAG（1.5s）
   [PASS] 异常处理：无凭证自动查料诚实降级（1.8s）
@@ -51,7 +51,7 @@ python cases/run_cases.py
 
 ## 2. 案例逐项说明
 
-### 案例 1 · 离线全量护栏（14 套件 290/290）
+### 案例 1 · 离线全量护栏（15 套件 298/298）
 
 - **目的**：验证全部源码的回归、契约、评分、MCP 治理、多 Agent、能力快照等 14 个套件；确定性、凭证隔离。
 - **运行命令**：
@@ -62,7 +62,7 @@ python cases/run_cases.py
   env -u LLM_API_KEY -u LLM_BASE_URL -u LLM_MODEL -u LCSC_MCP_TOKEN -u LCSC_MCP_REFRESH_TOKEN -u CHIPREVIVE_ALLOW_REAL_WRITE PYTHONDONTWRITEBYTECODE=1 python tests/run_all.py
   ```
 - **预期结果**（退出码 0）：
-  - 标准输出末尾：`全部 14 个 Python 套件通过，预期用例累计：290`
+  - 标准输出末尾：`全部 15 个 Python 套件通过，预期用例累计：298`
   - 案例脚本打印 `[PASS]` 并逐项 `[OK]`；耗时约 9–12 秒。
 - **附加反假绿验证（可选，需 Node.js）**：
   ```bash

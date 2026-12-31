@@ -43,6 +43,29 @@
 - 离线 FallbackLLM 模式逐字节一致；真实 LLM 输出单独标注
 - 新增边界 6（`docs/known_boundaries.md`）：本机已注入真实 LLM/LCSC 凭证时直接跑离线套件会触达真实服务并导致 C14 桩冲突，须在子进程清除凭证后执行；同步更新 `docs/runbook.md` 验收清单为 9 套件 143 用例
 
+## v1.7（2026-12-31，真复刻：在嘉立创EDA 里重造一块板）
+
+### 1. 新增（真复刻闭环）
+
+| # | 改动文件 | 内容 | 验证结果 |
+|---|---|---|---|
+| 1 | `src/repro.py` | 纯逻辑模块（零网络/零 LLM）：`netlist_of(ir)` 取网表；`netlist_diff(a,b)` 逐引脚比对（器件/引脚/网络**同名**严格判定，宁严勿松）；`normalize_generated_source(text)` 对编辑器保存产物做 schema 补齐（ATTR.bold/italic、PAD.display/padLen、PAD_NET.padLen、PRIMITIVE.display、PREFERENCE.preferenceConfig）并修复尾记录缺 `\|`，幂等 | `tests/test_v17.py` 8/8 PASS |
+| 2 | `scripts/repro_board.py` | 真实驱动（lceda-pro CLI）：`createProject` 新建工程 → 按立创编号 `lib_Device.getByLcscIds` 取真实器件 → `sch_SourcePrimitiveComponent.add` 放置 + `sch_SourcePrimitiveWire.add` 带网络名导线 → `sch_Netlist.getNetlist` 与源工程逐引脚比对 → 打开 PCB `importChanges(force)`（自动点掉层提示框）→ 板框折线（层 11）→ `autoLayout` → `autoRouting({optimization: COMPLETION})` → 保存 → 关会话做归一化 → 官方 `format validate` → 重开工程复核网表与严格 DRC → 写报告 / 归档 / 截图 | `demo_sensor` 实测 `REPRO_OK`：网表 3 器件/6 引脚/3 网络差异 0，布局 3/3、布线 3/3（5 段走线），DRC passed 0 违规，校验 SCH/PCB 0 error |
+| 3 | `data/samples/demo_sensor.eprj3`、`demo_sensor.repro.json` | 源样例（3 器件/3 网络/无料号/未布线）+ 复刻规格（真实料号 C25804×2、C124375 与布局/导线/板框） | 规格内料号均经 lceda 系统库解析为真实器件 |
+| 4 | `data/samples/demo_sensor_repro_result.eprj3`、`demo_sensor_repro_report.json` | 一次真实复刻产物（lceda 工程，含 `*.raw_editor_saved`）与报告 | `test_v17` 读回校验：网表等价、层数=2 |
+
+### 2. 修复
+
+| # | 改动文件 | 缺陷 | 修复 | 验证 |
+|---|---|---|---|---|
+| 5 | `src/readers/eprj3_reader.py` | `_count_copper_layers` 只按 `layerType` 计数：lceda 模板写出 32 个 `use=false` 的 Inner 占位层 → 2 层板被读成 **34 层**（C 维会多扣 2 分） | 只统计 `use != false` 的铜层（缺 `use` 的旧夹具按启用计） | `test_v17` V17-3：复刻 PCB 层数=2 且原文件含未启用内层；既有套件全过 |
+| 6 | 编辑器保存产物（运行时） | ① 缺官方校验器必填字段（`SCHEMA_REQUIRED` 10+ 条）；② PCB 文件最后一条 GND 走线记录缺终止符 `\|` → 重开丢该段、DRC 2 处 `No Connection` | `repro.normalize_generated_source` 归一化（只补缺失键 / 补 `\|`，保留 `*.raw_editor_saved`） | 归一化后校验 0 error、重开 DRC passed、走线 5 段 |
+
+### 3. 口径与边界
+
+- 新增边界 11（真复刻）：只覆盖小型单页板；布局/布线用 lceda-pro 内置自动引擎；未产出 Gerber；本机 V4.1.140 在「关闭→归一化→重开」后 **PCB 画布渲染异常**（数据/网表/DRC/校验均正常；同会话内渲染正常，未归一化副本重开同样不显示，非归一化引起）——如实披露，不宣称画布显示已解决。
+- `tests/run_all.py` 纳入 `test_v17.py`：总入口 **15 套件 298/298**（v1.6 290 + 8）。既有断言 0 处改动。
+
 ## v1.6（2026-12-30，006：D 维制造文件真实证据与满分披露口径）
 
 ### 1. 问题与修复

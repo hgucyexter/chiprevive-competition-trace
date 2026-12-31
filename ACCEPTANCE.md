@@ -19,11 +19,12 @@
 | **G5** | **安全护栏与真实回写门控**：独立 Critic 结构化裁决、HITL 审批、写操作不越权、不自动下单/付费 | 独立 Critic 角色生效；写操作先 Critic 再 HITL；真实回写须 `CHIPREVIVE_ALLOW_REAL_WRITE=1` + `approved=True`；无凭证/未批准一律拒绝 | 报告 `refinement.critic_independent=True`；桌面真跑 Critic 拒绝 2 条提案（`CRITIC_REJECTED_CHANGE=2`）；**2026-12-31 真实回写实测**：`approved=False` 抛 `PermissionError` 拒绝；`approved=True` 经原理图 Source API 写入审阅注记 `primitiveId=39f029dee48a47fc`，`persist ready=true`、`consistent=true`，落盘 `P1.esch2` 含该 id，官方校验 0 error；PCB 画布回写仍未打通 | `evidence/real_api/20261230_195509_pic_programmer.json`（`refinement`、`diagnostics`）；`evidence/real_writeback/`；`desktop/app/backend.py::real_eda_writeback`（已修复等待屏障调用）；`tests/test_multiagent.py`、`tests/test_real_writer.py` | `python cases/run_cases.py`（案例 1 覆盖）；真回写见 `evidence/real_writeback/README.md` | **达成（原理图通道）** |
 | **G6** | **可制造性 M 维**：按板厂工艺能力对实测几何打分，杜绝缺类归一化白拿满分 | 四类实测样本齐备、无违规；固定分母 25 + `coverage`；只读工艺快照四档 `page_exact`；篡改/损坏回退内置 | 四类实测：线宽 370 样本 min 0.35mm、间距 157 样本 min 0.64mm、钻孔 251 样本 min 0.60mm、PTH 环宽 244 样本 min 0.275mm，零违规，`coverage=1.0`，M=25.0；快照 `sha256_verified`（`5405c818…9bea`）；6 类篡改全部拒绝回退 | `evidence/real_api/20261230_195509_pic_programmer.json`（`final.sub.M`、`capability_snapshot`）；`cloud/src/process_capability/capabilities_snapshot.json`；`tests/test_v15.py` | `python cases/run_cases.py`（案例 1 含 V15 20 项）；真 API 案例 5 | **达成** |
 | **G7** | **D30 载流/阻抗联立（一阶）**：IPC-2152 矩阵 + 叠层阻抗联立，给共同可行线宽或如实报冲突 | 8 组矩阵单调；载流/阻抗可行与冲突两态可复现；所有经验系数标 `assumed=True`，不冒充板厂认证 | `ipc2152_full_matrix()` 8 组（1oz/2oz × 外层/内层 × 1-2L/4L+）；`solve_stackup_constraints()` 两态测试通过；专家层对照原文极限校核，超限记 `D30-01`；系数显式 `assumed=True` | `tests/test_v15.py`；`cloud/src/solver.py`；`docs/00_PROJECT_STATUS.md` §4、边界 9 | `python cases/run_cases.py`（案例 1 覆盖 V15 矩阵与联立断言） | **达成（一阶）** |
-| **G8** | **可复现性与质量护栏**：离线可跑、确定性、反假绿 | 离线全量 14 套件 290/290；连续两次逐字节一致；变异 10/10 KILLED；Node 2 夹具 0 error/0 warning；零第三方依赖；≥3 个可运行案例 | 主线与桌面各 14 套件 **290/290**，两遍逐字节一致；变异 **10/10 KILLED**；Node **0 error / 0 warning**；卫生扫描 0 命中；**4 个离线案例 16s 全过** + 1 个真 API 案例 | `docs/TEST_CASES.md`；`cases/`；`docs/00_PROJECT_STATUS.md` §5.1 | `python cases/run_cases.py`；`python cloud/tests/mutation_test.py` | **达成** |
+| **G8** | **可复现性与质量护栏**：离线可跑、确定性、反假绿 | 离线全量 15 套件 298/298；连续两次逐字节一致；变异 10/10 KILLED；Node 2 夹具 0 error/0 warning；零第三方依赖；≥3 个可运行案例 | 主线与桌面各 15 套件 **298/298**，两遍逐字节一致；变异 **10/10 KILLED**；Node **0 error / 0 warning**；卫生扫描 0 命中；**4 个离线案例 16s 全过** + 1 个真 API 案例 | `docs/TEST_CASES.md`；`cases/`；`docs/00_PROJECT_STATUS.md` §5.1 | `python cases/run_cases.py`；`python cloud/tests/mutation_test.py` | **达成** |
 | **G9** | **云端工程 + 桌面真应用**：一套引擎两种交付，桌面真实调用 API 不出假画面 | 桌面真应用真实调用 DeepSeek + 立创 MCP，真实落盘报告与文档；`lceda-pro` 未连通时明确标黄不可回写 | 桌面 `D:\ChipRevive\ChipRevive.exe`（C 启动器 + tkinter GUI + `app/backend.py`）；真 API 端到端：`real_api={'llm': True, 'lcsc': True}`、RI **73.0→98.0**、5 文档落盘、56/56 现货；仓库收录 `desktop/` 全套源码 | `desktop/`；`evidence/real_api/`；`docs/00_PROJECT_STATUS.md` §2、§5.2 | `python cases/case5_real_api.py`（Windows + 自备凭证） | **达成** |
 | **G10** | **模型接入与兼容性（赛事加分项）**：同版本、同样例实测多个厂商，每家注明模型名/版本 + 样例 + 预期 + 命令 | 至少验证 1 家厂商；只计实测通过；同厂商不重复计 | **已验证 1 家**：DeepSeek `deepseek-chat`（OpenAI 兼容 API，2026-12-30 实测 `real_api.llm=True`，`is_fallback=False`）。接入层对任意 OpenAI 兼容厂商可配置，但未实测的厂商**不计数、不宣称** | `docs/MODEL_VERIFICATION.md`；`evidence/real_api/20261230_195509_pic_programmer.json` | `python cases/case5_real_api.py`（环境变量切厂商即可复验） | **达成基线（1 家）；多厂商加分待扩展** |
+| **G11** | **真复刻（v1.7）**：用芯活在嘉立创EDA 里把旧工程重造一块板并验证等价 | 新建 lceda-pro 工程；真实料号（立创编号解析）；网表逐引脚等价；DRC 0 违规；官方 format validate 0 error | **REPRO_OK**：demo_sensor 3 器件/6 引脚/3 网络网表 100% 等价；自动布局 3/3、自动布线 3/3、严格 DRC **passed 0 违规**；SCH/PCB 校验 **0 error**；重开复核仍通过 | evidence/repro_board/；cloud/scripts/repro_board.py；cloud/tests/test_v17.py | 需要本机 lceda-pro：python cloud/scripts/repro_board.py --source cloud/data/samples/demo_sensor.eprj3 --spec cloud/data/samples/demo_sensor.repro.json | **达成（小型单页板；重开画布渲染边界已披露）** |
 
-**A 节结论**：G1–G9 全部达成；G10 达到「至少验证一家厂商」的基线要求（1 家实测通过），多厂商兼容性加分项未虚报。
+**A 节结论**：G1–G9、G11 全部达成；G10 达到「至少验证一家厂商」的基线要求（1 家实测通过），多厂商兼容性加分项未虚报。
 
 ---
 
@@ -49,7 +50,7 @@
    ```
    预期：案例 1–4 全部 `[PASS]`，退出码 0（约 16 秒）。
 2. **逐维复算 RI**：读取 `evidence/real_api/20261230_195509_pic_programmer.json` 的 `initial` / `final` 与 `sub` 字段，`25 + 35.0 + 25.0 + 13 = 98.0`；未批准态读取 `evidence/approval_off/20261230_180142_pic_programmer.json`：`initial 62.4`（0+24.4+25+13）、`final 87.4`（25+24.4+25+13）。
-3. **校验和核对**：在仓库根目录执行 `sha256sum -c evidence/SHA256SUMS.txt`（41 项全部 OK）。
+3. **校验和核对**：在仓库根目录执行 `sha256sum -c evidence/SHA256SUMS.txt`（53 项全部 OK）。
 4. **真 API 复验**（可选，需自备凭证）：按 `docs/MODEL_VERIFICATION.md` 配置环境变量后运行 `python cases/case5_real_api.py`。
 5. **核对开发记录**：`git log --reverse --date=short --format="%h %ad %s"`，逐提交内容与 `docs/DEV_RECORD.md` 对应。
 

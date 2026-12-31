@@ -17,7 +17,7 @@
 - **目标用户**：想复刻开源硬件的开发者、开源硬件作者、小批量打样/教学团队、需要评估旧工程 salvage 价值的工程师。
 - **要解决的问题**：开源硬件平台上大量工程因**器件停产/缺料号、文档不全、可制造性未知**成为"看得见、做不出"的沉睡资产；传统 DRC 只回答"能不能造"，不回答"**能不能复刻、缺什么、怎么救、救完值多少**"。
 - **我们的答案**：ChipRevive 读入真实 PCB 工程（KiCad `.kicad_pcb` 与嘉立创 `.eprj3`），实时接立创商城 MCP 查料 + 真实大模型补文档 + 多 Agent 提修复提案，用可复刻性指数 **RI** 量化前后差距，并在人工审批门控下落盘生产文档与证据。
-- **与嘉立创 EDA 的关系**：解析 `.eprj3` 工程与 `.epcb2` 校验；通过官方 `lceda-pro` CLI runner 接真实回写通道——**原理图 Source API 已实测真实回写成功**（2026-12-31，人工批准 + 双门控，`persist ready=true`、`consistent=true`，官方 `format validate` 0 error，证据 `evidence/real_writeback/`）；PCB 画布回写仍未打通，如实披露。
+- **与嘉立创 EDA 的关系**：解析 `.eprj3` 工程与 `.epcb2` 校验；通过官方 `lceda-pro` CLI runner 接真实回写通道——**原理图 Source API 已实测真实回写成功**（2026-12-31，人工批准 + 双门控，`persist ready=true`、`consistent=true`，官方 `format validate` 0 error，证据 `evidence/real_writeback/`）；PCB 画布回写仍未打通，如实披露。**更进一步的「真复刻」已实测（v1.7，2026-12-31）**：一条命令把 `demo_sensor.eprj3` 在 lceda-pro 里重新造出来——新建工程、按立创料号从系统库选真实器件、画导线、导入 PCB、板框、自动布局、自动布线、DRC——**网表逐引脚 100% 等价、DRC 严格模式 0 违规、官方 `format validate` 0 error**；证据与如实披露见 `evidence/repro_board/`。
 
 ---
 
@@ -31,10 +31,13 @@
 | **④ 真实供应链** | 立创商城 MCP（OAuth 2.0 + PKCE，`mcp:invoke`）逐件实时查料；严格状态 `instock/alt/unknown/eol=0`，严禁用器件值猜料号 | **56/56 BOM 采购件实时 `instock`**，S=35.0；无凭证时诚实降级 S=0 |
 | **⑤ 双形态交付** | `cloud/` Python 标准库云端引擎（零第三方依赖）+ `desktop/` 桌面真应用（C 启动器 + tkinter GUI + 真实后端） | 同一引擎两种交付；桌面真实调用 API，不出假画面 |
 | **⑥ 嘉立创 EDA 真实回写（原理图 Source API）** | `lceda-pro` CLI 会话 + `real_eda_writeback()`：未批准拒绝；人工批准后真实写原理图并等持久化/一致性屏障 | 2026-12-31 实测 `primitiveId=39f029dee48a47fc` 落盘 `P1.esch2`，`persist ready=true`、`consistent=true`，官方校验 0 error；PCB 画布回写仍未打通 |
+| **⑦ 真复刻（v1.7）** | 一条命令把旧工程在嘉立创EDA 重造：新建工程 → 按立创编号从系统库放真实器件 → 画导线 → 网表逐引脚比对 → 导入 PCB → 板框 → 自动布局/布线 → DRC → 官方校验 | `demo_sensor.eprj3` 复刻：3 器件/6 引脚/3 网络**网表 100% 等价**、自动布局 3/3、自动布线 3/3、**DRC passed 0 违规**、官方校验 SCH/PCB **0 error**；证据 `evidence/repro_board/` |
 
 ### 2.1 终态 RI 逐维证据（可复算）
 
 > **2026-12-31 真实 EDA 回写实测**：在 lceda-pro V4.1.140 可见会话中运行探针工程 `chiprevive-eda-demo.eprj3`，桌面后端 `real_eda_writeback()` 在**未批准**时抛 `PermissionError` 拒绝；**人工批准**后经原理图 Source API 真实写入审阅注记（`primitiveId=39f029dee48a47fc`），`persist ready=true`、`consistent=true`，且本次 `primitiveId` 已出现在落盘的 `P1.esch2` 中（`ChipRevive-RW` 注记共 8 处），官方 `format validate` **0 error**（1 warning / 1 info）。证据：`evidence/real_writeback/`（README、result.json、终端输出截图、原理图截图、`.esch2` 副本）。同时修复了 `desktop/app/backend.py::real_eda_writeback` 等待屏障调用 `LcedaRunner` 的真实缺陷。**PCB 画布回写仍未打通，不作为可用通道。**
+
+> **2026-12-31 真复刻实测（v1.7）**：`cloud/scripts/repro_board.py` 一条命令在 lceda-pro 里**新建工程**并重造 `demo_sensor`：系统库按立创编号取真实器件（R1/R2=`C25804` 0603 10kΩ、J1=`C124375` 2.54mm 1×2P 排针）→ 放置 + 带网络名导线（VCC/SIG/GND）→ **编辑器网表与源工程逐引脚比对：3 器件 / 6 引脚 / 3 网络，差异 0** → 原理图导入 PCB → 板框 20.32×15.24 mm → 自动布局 3/3 → 自动布线 3/3（5 段走线）→ **严格 DRC passed、0 违规** → 归一化编辑器保存产物（补官方 schema 缺字段 + 修尾记录缺 `|`）→ 官方 `format validate` **SCH 0 error / PCB 0 error** → **重开工程复核网表与 DRC 仍通过**。结果 `REPRO_OK`；证据 `evidence/repro_board/`（含复刻工程 `.eprj3`、报告、实拍截图与如实披露的边界：重开后 PCB 画布渲染异常、当前只覆盖小型单页板）。
 
 评分公式：`RI = D + S + M + C`（上限 25 / 35 / 25 / 15）。
 
@@ -72,9 +75,10 @@
 | G5 | 独立 Critic + HITL + 真实回写门控 | `critic_independent=True`；双门控；**2026-12-31 经批准真实回写原理图成功，未批准被拒**；不自动下单/付费 | 达成 |
 | G6 | 可制造性 M 维 + 只读工艺快照 | 四类实测零违规 coverage=1.0；四档 `page_exact`；6 类篡改回退 | 达成 |
 | G7 | D30 载流/阻抗联立（一阶） | 8 组矩阵 + 联立两态；系数 `assumed=True` | 达成（一阶） |
-| G8 | 可复现与质量护栏 | 14 套件 290/290、变异 10/10、Node 0 error；4 离线案例 + 1 真 API 案例 | 达成 |
+| G8 | 可复现与质量护栏 | 15 套件 298/298、变异 10/10、Node 0 error；4 离线案例 + 1 真 API 案例 | 达成 |
 | G9 | 云端工程 + 桌面真应用 | 真 API 端到端 73.0→98.0、5 文档、56/56 现货、`real_api` 双真 | 达成 |
 | G10 | 模型接入与兼容性（至少 1 家） | DeepSeek `deepseek-chat` 实测通过（1 家）；多厂商未实测不计数 | 达成基线 |
+| G11 | 真复刻：在嘉立创EDA 里重造一块板（v1.7） | `demo_sensor` → 新工程/真实料号/导线/PCB/板框/自动布局布线；网表 100% 等价、DRC 0 违规、官方校验 0 error | 达成（小型单页板；如实披露画布重开渲染边界） |
 
 **如实披露的主要限制**（完整 7 条见 `ACCEPTANCE.md` §B）：`FAB.md` 不是 Gerber/Excellon 实体（严格口径 D=20.0、RI=**93.0**）；lceda-pro PCB 画布回写未打通；D30 为一阶经验假设非板厂认证；多模型兼容仅实测 1 家。
 
@@ -109,7 +113,7 @@ python cases/run_cases.py --real   # 追加案例 5（需自备凭证，Windows�
 
 | 案例 | 运行命令（仓库根目录） | 预期结果（退出码 0 = 通过） |
 |---|---|---|
-| **1 · 离线全量护栏** | `python cases/case1_guardrail.py`（内部执行 `cloud/tests/run_all.py`，凭证隔离） | 标准输出末尾 `全部 14 个 Python 套件通过，预期用例累计：290`；约 9–12 秒 |
+| **1 · 离线全量护栏** | `python cases/case1_guardrail.py`（内部执行 `cloud/tests/run_all.py`，凭证隔离） | 标准输出末尾 `全部 15 个 Python 套件通过，预期用例累计：298`；约 9–12 秒 |
 | **2 · 多代理几何提案两态** | `python cases/case2_geometry_approval.py` | 默认：`geometry_approval="safety_default:auto_deny"`、trace 含 `denied:`、`writes=0`、无 `GEOMETRY_APPLIED_IN_IR`；显式批准：`"explicit:auto_approve_in_memory_ir"`、`IR_GEOMETRY_APPLIED:电源网络 /pic_sockets/VCC_PIC 线宽 0.35→0.781mm`、`writes=1`、`initial=final=38.0`（不虚增、仅内存 IR） |
 | **3 · 许愿模式 13 专家** | `python cases/case3_wishful_experts.py` | 命令行 `许愿模式：13 专家 \| critical 1 \| warning 4 \| RI 38.0`；报告 `expert_count=13`、`len(results)=13`、`stages=['design','simulate','layout','review','transform']`、`n_critical=1`、`n_warning=4`、`replicability.ri=38.0` |
 | **4 · 异常处理：无凭证降级** | `python cases/case4_supply_degradation.py` | 命令行 `查料状态: 降级（未配置 LCSC_MCP_TOKEN，供应链映射为空）`、`RI: 38.0 -> 63.0（需补全/替代）`；报告 `S=0.0`（不伪造现货）、`D=25`、诊断 `LCSC_SUPPLY_UNAVAILABLE` |
@@ -149,6 +153,7 @@ python cases/run_cases.py --real   # 追加案例 5（需自备凭证，Windows�
 | 2026-12-30 | v1.6 / 006 | 补 `FAB.md` 真实落盘消除占位满分；真 API 56/56、5 文档、RI 73.0→98.0；**14 套件 290/290** |
 | 2026-12-31 | 赛事留痕 | `#嘉立创EDA AI生态热身赛` 话题、目标验收表、5 个可运行案例、模型验证记录、视频脚本与提交清单 |
 | 2026-12-31 | 仓库公开 | 创建 GitHub 公开仓库并推送 `main`、标签 `v1.1`–`v1.6`/`submission-2026-12-31`；回填仓库地址与提交清单状态 |
+| 2026-12-31 | v1.7 真复刻 | `scripts/repro_board.py`：一条命令在 lceda-pro 新建工程重造 `demo_sensor`（真实料号 C25804/C124375、导线、PCB 板框、自动布局/布线、DRC、官方校验）；网表 100% 等价、DRC 0 违规；修读取器层数误算（34→2）；`15 套件 298/298` |
 
 > 透明说明：受限于 GitHub 账号于 12-31 才建立，v1.1–v1.6 的提交是在 12-31 一次性回填入库（author/committer 时间取各版本真实形成时间），并非在 12-28～12-30 期间逐日推送；原始版本包、回令与报告时间戳均可交叉验证。此后所有提交均为实时提交。
 
@@ -204,7 +209,8 @@ chiprevive-competition-trace/
 | 未批准态对照（S=24.4，RI initial 62.4 / final 87.4） | `evidence/approval_off/20261230_180142_pic_programmer.json` / `.md` |
 | 料号审批候选与真 MCP 核对记录 | `evidence/partno/` |
 | **真实 EDA 原理图回写证据**（批准/拒绝两态、终端输出、原理图画面、`.esch2` 副本） | `evidence/real_writeback/` |
-| 全仓校验和（41 项：dist 6 + docs 19 + evidence 16） | `evidence/SHA256SUMS.txt`（根目录执行 `sha256sum -c evidence/SHA256SUMS.txt`） |
+| **真复刻证据（v1.7）**：复刻工程 `ChipRevive 复刻板.eprj3/`、`repro_report.json`（网表/DRC/校验/schema 修复计数）、运行中实拍截图与如实披露 | `evidence/repro_board/`（说明见该目录 `README.md`）；运行命令 `cloud/scripts/repro_board.py`，离线复核 `cloud/tests/test_v17.py` |
+| 全仓校验和（53 项：dist 6 + docs 19 + evidence 28） | `evidence/SHA256SUMS.txt`（根目录执行 `sha256sum -c evidence/SHA256SUMS.txt`） |
 | 历史版本包（不可变） | `dist/chiprevive_cloud_v1.1…v1.6_*.zip` |
 | 逐版本改动与口径变更（无静默改断言） | `docs/CHANGELOG.md` |
 | 自包含项目总览（全部 10 条边界与红线） | `docs/00_PROJECT_STATUS.md` |
@@ -225,7 +231,7 @@ chiprevive-competition-trace/
 
 ---
 
-## 11. 已知边界与限制（全部 10 条，来自 `docs/00_PROJECT_STATUS.md` §7）
+## 11. 已知边界与限制（全部 11 条，来自 `docs/00_PROJECT_STATUS.md` §7 + v1.7 复刻实测）
 
 1. **编辑器工程索引格式**：lceda-pro V4.1.140 文件夹工程索引为格式化 JSON，解析记 `EPRJ3_BAD_INDEX_VERSION` 诊断；不影响评分，容错解析并披露。
 2. **真 LLM 输出非逐字节一致**：确定性验收在无凭证隔离环境做（`FallbackLLM` 逐字节一致）；真 LLM 输出标注 `is_fallback=False`。
@@ -237,6 +243,7 @@ chiprevive-competition-trace/
 8. **样例料号 sidecar 覆盖边界**：39 条经真 MCP 严格核对；7 个非采购件排除；17 个仅经指挥端显式批准（`approved_by + reason + 真实现货`）才注入，未批准一律 `unknown`。
 9. **能力快照与 D30 一阶模型边界**：快照 sha256 只保证只读完整性，**非密码学签名**；D30 散热/耦合系数为一阶经验假设（`assumed=True`），非场求解、非板厂认证，高速/大电流板须以场求解器与实测阻抗条/热仿真复核。
 10. **制造文件实体边界**：`FAB.md` 不含 Gerber/Excellon 实体文件，须由 EDA 导出，本引擎不伪装已生成；严格口径下该项扣 5 分，终态 RI=**93.0**（未批准 final=82.4）。
+11. **真复刻边界（v1.7 实测）**：目前只跑通**小型单页板**（`demo_sensor` 3 器件/3 网络）；布局布线用 lceda-pro 内置自动引擎，不是自研布线器；`ChipRevive 复刻板.eprj3` 未含 Gerber。另：本机 lceda-pro V4.1.140 在"关闭→归一化→重开"后 **PCB 画布渲染异常**（数据、网表、DRC、官方校验均正常通过，API 可读 3 器件/5 走线；同会话内渲染正常，见 `evidence/repro_board/03_pcb_rendered_earlier_run.png`；未归一化的原始保存副本重开同样不显示，非归一化引起）。如实披露，不宣称画布显示已解决。
 
 ---
 

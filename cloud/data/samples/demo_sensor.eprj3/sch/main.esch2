@@ -1,0 +1,17 @@
+{"type":"DOCHEAD","ticket":1}||{"docType":"SYMBOL","client":"a1b2c3d4e5f60718","uuid":"sym00000000000001","updateTime":1777537222142,"version":"1777537222142"}|
+{"type":"META","ticket":2,"id":"META"}||{"title":"R0603","description":"","tags":[],"source":"","docType":2}|
+{"type":"CANVAS","ticket":3,"id":"CANVAS"}||{"originX":0,"originY":0}|
+{"type":"PART","ticket":4,"id":"part0000000000001"}||{"title":"R0603"}|
+{"type":"DOCHEAD","ticket":5}||{"docType":"SYMBOL","client":"a1b2c3d4e5f60718","uuid":"sym00000000000002","updateTime":1777537222142,"version":"1777537222142"}|
+{"type":"META","ticket":6,"id":"META"}||{"title":"HDR2","description":"","tags":[],"source":"","docType":2}|
+{"type":"CANVAS","ticket":7,"id":"CANVAS"}||{"originX":0,"originY":0}|
+{"type":"PART","ticket":8,"id":"part0000000000002"}||{"title":"HDR2"}|
+{"type":"DOCHEAD","ticket":9}||{"docType":"SCH_PAGE","client":"a1b2c3d4e5f60718","uuid":"schpage0000000001","updateTime":1777537222142,"version":"1777537222142"}|
+{"type":"META","ticket":10,"id":"META"}||{"schematic":"main","title":"main","source":"","zIndex":1}|
+{"type":"CANVAS","ticket":11,"id":"CANVAS"}||{"originX":0,"originY":0}|
+{"type":"COMPONENT","ticket":12,"id":"schcomp000000001"}||{"zIndex":1,"partId":"part0000000000001","x":100,"y":100,"rotation":0,"isMirror":false,"attrs":{"SymbolName":"{\"uuid\":\"sym00000000000001\",\"name\":\"\",\"source\":\"\"}"}}|
+{"type":"ATTR","ticket":13,"id":"schcomp000000001e1"}||{"zIndex":1,"parentId":"schcomp000000001","key":"Designator","value":"R1","keyVisible":false,"valueVisible":true,"x":null,"y":null,"rotation":0,"color":null,"fillColor":null,"fontFamily":null,"fontSize":null,"underline":false,"italic":false,"fontWeight":null,"align":"LEFT_BOTTOM"}|
+{"type":"COMPONENT","ticket":14,"id":"schcomp000000002"}||{"zIndex":1,"partId":"part0000000000001","x":200,"y":100,"rotation":0,"isMirror":false,"attrs":{"SymbolName":"{\"uuid\":\"sym00000000000001\",\"name\":\"\",\"source\":\"\"}"}}|
+{"type":"ATTR","ticket":15,"id":"schcomp000000002e1"}||{"zIndex":1,"parentId":"schcomp000000002","key":"Designator","value":"R2","keyVisible":false,"valueVisible":true,"x":null,"y":null,"rotation":0,"color":null,"fillColor":null,"fontFamily":null,"fontSize":null,"underline":false,"italic":false,"fontWeight":null,"align":"LEFT_BOTTOM"}|
+{"type":"COMPONENT","ticket":16,"id":"schcomp000000003"}||{"zIndex":1,"partId":"part0000000000002","x":300,"y":100,"rotation":0,"isMirror":false,"attrs":{"SymbolName":"{\"uuid\":\"sym00000000000002\",\"name\":\"\",\"source\":\"\"}"}}|
+{"type":"ATTR","ticket":17,"id":"schcomp000000003e1"}||{"zIndex":1,"parentId":"schcomp000000003","key":"Designator","value":"J1","keyVisible":false,"valueVisible":true,"x":null,"y":null,"rotation":0,"color":null,"fillColor":null,"fontFamily":null,"fontSize":null,"underline":false,"italic":false,"fontWeight":null,"align":"LEFT_BOTTOM"}|
