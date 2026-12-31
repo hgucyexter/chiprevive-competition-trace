@@ -16,6 +16,7 @@
 | `91c483413ec447b95b7c15c93da050377044a22b` | **v1.5** / 005 | 2026-12-30 19:27 +0800 | 修复能力快照 3 处真实缺陷（四档 `page_exact`、全文件 sha256）；D30 8 组矩阵与载流/阻抗联立；13 套件 284/284 | 168 | `dist/chiprevive_cloud_v1.5_20261230.zip`（18:18）、`docs/return_reports/005_return_report.md`、`CHIPREVIVE_CHECKPOINT_20261230_v15.md` |
 | `2ddcf95836bb7d12ba33bdf38400de8dcf01e208` | **v1.6** / 006 | 2026-12-30 19:58 +0800 | D 维制造文件真实落盘 `FAB.md`（消除占位满分）；真 API 56/56、5 文档、RI 73.0→98.0；14 套件 290/290 | 172 | `dist/chiprevive_cloud_v1.6_20261230.zip`（19:57）、`docs/return_reports/006_return_report.md`、`docs/00_PROJECT_STATUS.md` |
 | 本次提交（`git log -1`） | **赛事留痕归档** | 2026-12-31（实时） | 参赛话题、目标验收表 `ACCEPTANCE.md`、5 个可运行案例 `cases/`、模型验证记录、视频脚本、提交清单、`desktop/`、`evidence/`、`dist/`、完整 `README.md` | 见 `git show --stat HEAD` | 本次提交自身的哈希无法写入本文件（自引用），以 `git log -1` 为准 |
+| 本次提交（`git log -1`） | **v1.8 智能体链路 REPRO_OK** | 2027-01-01（实时） | `src/wishful_repro.py` `WishfulReproAgent` 端到端复刻 `demo_sensor`（LLM 规划→MCP 现货+系统库核验→独立 Critic→HITL→几何求解器自动连线→执行器 9 步→重开复核 DRC 0 违规）；攻坚修复 3 项上游问题（CLI 回执超时改编辑器器件数判定 / `lc stop` 不杀进程树改 taskkill 全杀 / JS_ENSURE 4 次重试）；离线护栏固化边界 6；16 套件 309/309；证据 `evidence/wishful_agent/`（报告/日志/复刻工程/披露） | 见 `git show --stat HEAD` | `.workbuddy/repro/wishful_run10.json`（本机）；工程 `ChipRevive 许愿式复刻板 v39.eprj3` |
 
 ---
 

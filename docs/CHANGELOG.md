@@ -50,6 +50,8 @@
 - 真 API 实测：DeepSeek `deepseek-chat` 自主选型 C25804×2 + C124375，真库核验 instock、系统库确认 1x2P/0603 10kΩ、独立 Critic 批准；自动连线后编辑器网表逐引脚比对 **3/3 器件、6/6 引脚、3/3 网络、差异 0**。PCB 导入阶段因 lceda-pro V4.1.140 层提示弹窗自动确认不稳定，本轮尚未取得端到端 REPRO_OK（如实披露，不宣称全流程完成）。
 - 新增 `tests/test_v18.py` 11 项；全量离线护栏 16 套件 309/309。
 
+**2027-01-01 修订（智能体链路端到端 REPRO_OK 已取得）**：v39 运行一把过——弹窗自动确认根治（gdigrab+PIL 定位蓝色确认按钮 + 点击后二次抓帧验证，固化 `_win_click_confirm`）；查明并修复 3 项上游问题：① CLI `invoke` 回执 120s 必超时但导入实际完成 → 新增 `_poll_pcb_components` 以编辑器 PCB 真实器件数判定（报告如实标注 `editor_state_polled`）；② `lc.cli("stop")` 不杀 Electron 进程树（实测残留 5 个脏进程挂死项目数据 API）→ 复跑前 `taskkill /F /IM lceda-pro.exe` 全杀；③ 冷启动后立即打开新工程 render 偶发未就绪 → `JS_ENSURE` 4 次重试 + 弹窗兜底。另固化边界 6：`tests/run_all.py` 自动清除 `LCSC_MCP_TOKEN`/`LLM_API_KEY`，离线护栏不随启动环境漂移（16 套件 309/309）。端到端数据：LLM 规划 1 轮、Critic 批准、放件 3/3、自动连线 3/3 全 `auto=true`、网表 0 差异、PCB 导入 3 器件、自动布局/布线 3/3、官方校验 0 error、重开复核网表 0 差异 + DRC 0 违规，全程 4 分 55 秒；证据 `evidence/wishful_agent/`。画布截图边界：编辑器仅 `getCurrentRenderedAreaImage` 一条图像通道，窗口被完全遮挡时返回静止黑帧，截图需窗口真实前台（如实披露）。
+
 ## v1.7（2026-12-31，真复刻：在嘉立创EDA 里重造一块板）
 
 ### 1. 新增（真复刻闭环）

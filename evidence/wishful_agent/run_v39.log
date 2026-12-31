@@ -1,0 +1,370 @@
+{
+  "status": "REPRO_OK",
+  "report": {
+    "source": "C:\\Users\\11628\\WorkBuddy\\2026-12-28-20-35-16\\chiprevive_cloud\\data\\samples\\demo_sensor.eprj3",
+    "spec": "C:\\Users\\11628\\AppData\\Local\\Temp\\cr_wishful_spec_b_9bvnwy.json",
+    "started": "2027-01-01 00:12:33",
+    "project_dir": "D:\\迁移\\文档\\LCEDA-Pro\\projects\\ChipRevive 许愿式复刻板 v39.eprj3",
+    "placed": {
+      "parts": [
+        {
+          "ref": "R1",
+          "lcsc": "C25804",
+          "device": "0603WAF1002T5E",
+          "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+          "manufacturer": "",
+          "description": "电阻类型:厚膜电阻;阻值:10kΩ;精度:±1%;功率:100mW;工作电压:7",
+          "ok": true,
+          "primitiveId": "e6ee2d38064ba1ed",
+          "error": null
+        },
+        {
+          "ref": "R2",
+          "lcsc": "C25804",
+          "device": "0603WAF1002T5E",
+          "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+          "manufacturer": "",
+          "description": "电阻类型:厚膜电阻;阻值:10kΩ;精度:±1%;功率:100mW;工作电压:7",
+          "ok": true,
+          "primitiveId": "8fb620d4bb7434fd",
+          "error": null
+        },
+        {
+          "ref": "J1",
+          "lcsc": "C124375",
+          "device": "HDR-M_2.54_1x2P",
+          "libraryUuid": "0819f05c4eef4c71ace90d822a990e87",
+          "manufacturer": "",
+          "description": "",
+          "ok": true,
+          "primitiveId": "7372428c939dd839",
+          "error": null
+        }
+      ],
+      "wires": [
+        {
+          "net": "GND",
+          "line": [
+            [
+              20,
+              -200
+            ],
+            [
+              20,
+              -85
+            ],
+            [
+              280,
+              -85
+            ],
+            [
+              280,
+              -105
+            ]
+          ],
+          "auto": true,
+          "ok": true,
+          "error": null
+        },
+        {
+          "net": "SIG",
+          "line": [
+            [
+              -20,
+              -200
+            ],
+            [
+              -20,
+              -220
+            ],
+            [
+              20,
+              -220
+            ],
+            [
+              20,
+              0
+            ]
+          ],
+          "auto": true,
+          "ok": true,
+          "error": null
+        },
+        {
+          "net": "VCC",
+          "line": [
+            [
+              -20,
+              0
+            ],
+            [
+              -20,
+              30
+            ],
+            [
+              280,
+              30
+            ],
+            [
+              280,
+              -95
+            ]
+          ],
+          "auto": true,
+          "ok": true,
+          "error": null
+        }
+      ],
+      "pinCount": 4,
+      "pinMap": {
+        "R1": {
+          "1": {
+            "x": -20,
+            "y": 0
+          },
+          "2": {
+            "x": 20,
+            "y": 0
+          }
+        },
+        "R2": {
+          "1": {
+            "x": -20,
+            "y": -200
+          },
+          "2": {
+            "x": 20,
+            "y": -200
+          }
+        },
+        "J1": {
+          "1": {
+            "x": 280,
+            "y": -95
+          },
+          "2": {
+            "x": 280,
+            "y": -105
+          }
+        }
+      }
+    },
+    "schematic": {
+      "expected": {
+        "R1": {
+          "1": "VCC",
+          "2": "SIG"
+        },
+        "R2": {
+          "1": "SIG",
+          "2": "GND"
+        },
+        "J1": {
+          "1": "VCC",
+          "2": "GND"
+        }
+      },
+      "actual": {
+        "R1": {
+          "1": "VCC",
+          "2": "SIG"
+        },
+        "R2": {
+          "1": "SIG",
+          "2": "GND"
+        },
+        "J1": {
+          "1": "VCC",
+          "2": "GND"
+        }
+      },
+      "lcsc": {
+        "R1": "C25804",
+        "R2": "C25804",
+        "J1": "C124375"
+      },
+      "diff": {
+        "equal": true,
+        "diffs": [],
+        "pins": 6,
+        "nets": 3
+      }
+    },
+    "pcb_import": {
+      "imported": true,
+      "componentCount": 3,
+      "receipt": "editor_state_polled",
+      "note": "CLI invoke 回执超时（上游已知问题），以编辑器 PCB 真实器件数为准"
+    },
+    "pcb_build": {
+      "outlineId": "6227fd505c685b76",
+      "outlineLayer": 11,
+      "layout": {
+        "success": true,
+        "totalComponentsCount": 3,
+        "successComponentsCount": 3,
+        "failedComponents": [],
+        "duration": 6160
+      },
+      "layoutMs": 6371,
+      "route": {
+        "success": true,
+        "totalNetsCount": 3,
+        "successNetsCount": 3,
+        "failedNets": [],
+        "duration": 4862
+      },
+      "routeMs": 4951,
+      "saved": true,
+      "drc": {
+        "pass": true,
+        "state": "passed",
+        "totalCount": 0
+      },
+      "retried": false
+    },
+    "schema_fix": {
+      "sch/Schematic1/P1.esch2": {
+        "ATTR.bold": 156,
+        "PAD.display": 4,
+        "ATTR.italic": 2,
+        "PAD.padLen": 2
+      },
+      "pcb/PCB1.epcb2": {
+        "ATTR.bold": 18,
+        "PAD.display": 4,
+        "ATTR.italic": 2,
+        "PAD.padLen": 2,
+        "PREFERENCE.preferenceConfig": 1,
+        "PRIMITIVE.display": 3,
+        "trailing_pipe": 1
+      }
+    },
+    "validate": {
+      "sch": {
+        "ok": true,
+        "summary": {
+          "error": 0,
+          "warning": 1,
+          "info": 1,
+          "byCode": {
+            "COMPANION_MISSING": 1,
+            "REF_UNVERIFIABLE": 1
+          }
+        },
+        "errors": []
+      },
+      "pcb": {
+        "ok": true,
+        "summary": {
+          "error": 0,
+          "warning": 0,
+          "info": 1,
+          "byCode": {
+            "REF_UNVERIFIABLE": 1
+          }
+        },
+        "errors": []
+      }
+    },
+    "reopen": {
+      "netlist_diff": {
+        "equal": true,
+        "diffs": [],
+        "pins": 6,
+        "nets": 3
+      },
+      "parts": {
+        "R1": {
+          "lcsc": "C25804",
+          "value": "10kΩ",
+          "pins": {
+            "1": "VCC",
+            "2": "SIG"
+          }
+        },
+        "R2": {
+          "lcsc": "C25804",
+          "value": "10kΩ",
+          "pins": {
+            "1": "SIG",
+            "2": "GND"
+          }
+        },
+        "J1": {
+          "lcsc": "C124375",
+          "pins": {
+            "1": "VCC",
+            "2": "GND"
+          }
+        }
+      },
+      "pcb": {
+        "components": null,
+        "tracks": [
+          {
+            "net": "SIG",
+            "layer": 1,
+            "width_mil": 10
+          },
+          {
+            "net": "GND",
+            "layer": 1,
+            "width_mil": 10
+          },
+          {
+            "net": "GND",
+            "layer": 1,
+            "width_mil": 10
+          },
+          {
+            "net": "VCC",
+            "layer": 1,
+            "width_mil": 19.9999
+          },
+          {
+            "net": "VCC",
+            "layer": 1,
+            "width_mil": 19.9999
+          }
+        ],
+        "componentCount": 3,
+        "drc": {
+          "pass": true,
+          "state": "passed",
+          "totalCount": 0,
+          "failedItems": 0
+        }
+      }
+    },
+    "result": "REPRO_OK",
+    "finished": "2027-01-01 00:17:28"
+  },
+  "spec": {
+    "source": "demo_sensor.eprj3",
+    "title": "ChipRevive 许愿式复刻板 v39",
+    "note": "按源网表复刻 demo_sensor 电压分压小板：R1 接 VCC-SIG，R2 接 SIG-GND，J1 为 1x2 排针接 VCC/GND，三网络保持不变。R1/R2 选用 0603 封装 10kΩ 立创现货电阻，J1 选用 2.54mm 1x2 排针。布局将 R1、R2 纵向排列，J1 置于右侧，保持 40mil 以上间距；导线由几何求解器按真实引脚坐标与源网表自动综合。",
+    "agent_generated": true,
+    "parts": {
+      "R1": {
+        "lcsc": "C25804",
+        "value": "10k",
+        "why": "0603 封装 10kΩ 1% 厚膜电阻，立创商城现货，匹配源器件值与封装。"
+      },
+      "R2": {
+        "lcsc": "C25804",
+        "value": "10k",
+        "why": "与 R1 同型号 0603 10kΩ 电阻，保证分压网络一致并减少物料种类。"
+      },
+      "J1": {
+        "lcsc": "C124375",
+        "value": "HDR2",
+        "why": "2.54mm 间距 1x2 直插排针，立创商城现货，匹配源 HDR2 连接器。"
+      }
+    },
+    "schematic": {
+      "auto_wire": true,
+      "placements": [
+        {
+          "ref": "R1",
+          

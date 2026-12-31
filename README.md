@@ -32,12 +32,15 @@
 | **⑤ 双形态交付** | `cloud/` Python 标准库云端引擎（零第三方依赖）+ `desktop/` 桌面真应用（C 启动器 + tkinter GUI + 真实后端） | 同一引擎两种交付；桌面真实调用 API，不出假画面 |
 | **⑥ 嘉立创 EDA 真实回写（原理图 Source API）** | `lceda-pro` CLI 会话 + `real_eda_writeback()`：未批准拒绝；人工批准后真实写原理图并等持久化/一致性屏障 | 2026-12-31 实测 `primitiveId=39f029dee48a47fc` 落盘 `P1.esch2`，`persist ready=true`、`consistent=true`，官方校验 0 error；PCB 画布回写仍未打通 |
 | **⑦ 真复刻（v1.7）** | 一条命令把旧工程在嘉立创EDA 重造：新建工程 → 按立创编号从系统库放真实器件 → 画导线 → 网表逐引脚比对 → 导入 PCB → 板框 → 自动布局/布线 → DRC → 官方校验 | `demo_sensor.eprj3` 复刻：3 器件/6 引脚/3 网络**网表 100% 等价**、自动布局 3/3、自动布线 3/3、**DRC passed 0 违规**、官方校验 SCH/PCB **0 error**；证据 `evidence/repro_board/` |
+| **⑧ 许愿式智能体复刻（v1.8）** | `WishfulReproAgent`：自然语言许愿 → 真 LLM 规划（`wishful_planner`）→ 真立创 MCP 现货核验 + 真系统库封装/引脚数核验 → 独立 Critic 结构化裁决 → HITL → 几何求解器按真实引脚坐标自动连线 → 执行器 9 步全链 | `demo_sensor` **REPRO_OK**（2027-01-01）：LLM 规划 1 轮通过、Critic 批准、MCP `instock`×2、放件 3/3、自动连线 3/3、**网表 0 差异**、PCB 导入 3 器件、自动布局 3/3、自动布线 3/3、官方校验 0 error、重开复核网表 0 差异 + **DRC 0 违规**；全程 4 分 55 秒；证据 `evidence/wishful_agent/` |
 
 ### 2.1 终态 RI 逐维证据（可复算）
 
 > **2026-12-31 真实 EDA 回写实测**：在 lceda-pro V4.1.140 可见会话中运行探针工程 `chiprevive-eda-demo.eprj3`，桌面后端 `real_eda_writeback()` 在**未批准**时抛 `PermissionError` 拒绝；**人工批准**后经原理图 Source API 真实写入审阅注记（`primitiveId=39f029dee48a47fc`），`persist ready=true`、`consistent=true`，且本次 `primitiveId` 已出现在落盘的 `P1.esch2` 中（`ChipRevive-RW` 注记共 8 处），官方 `format validate` **0 error**（1 warning / 1 info）。证据：`evidence/real_writeback/`（README、result.json、终端输出截图、原理图截图、`.esch2` 副本）。同时修复了 `desktop/app/backend.py::real_eda_writeback` 等待屏障调用 `LcedaRunner` 的真实缺陷。**PCB 画布回写仍未打通，不作为可用通道。**
 
 > **2026-12-31 真复刻实测（v1.7）**：`cloud/scripts/repro_board.py` 一条命令在 lceda-pro 里**新建工程**并重造 `demo_sensor`：系统库按立创编号取真实器件（R1/R2=`C25804` 0603 10kΩ、J1=`C124375` 2.54mm 1×2P 排针）→ 放置 + 带网络名导线（VCC/SIG/GND）→ **编辑器网表与源工程逐引脚比对：3 器件 / 6 引脚 / 3 网络，差异 0** → 原理图导入 PCB → 板框 20.32×15.24 mm → 自动布局 3/3 → 自动布线 3/3（5 段走线）→ **严格 DRC passed、0 违规** → 归一化编辑器保存产物（补官方 schema 缺字段 + 修尾记录缺 `|`）→ 官方 `format validate` **SCH 0 error / PCB 0 error** → **重开工程复核网表与 DRC 仍通过**。结果 `REPRO_OK`；证据 `evidence/repro_board/`（含复刻工程 `.eprj3`、报告、实拍截图与如实披露的边界：重开后 PCB 画布渲染异常、当前只覆盖小型单页板）。
+
+> **2027-01-01 许愿式智能体复刻实测（v1.8 REPRO_OK）**：`cloud/src/wishful_repro.py` 的 `WishfulReproAgent` 接到自然语言许愿（"把 demo_sensor 电压分压小板复刻成可直接打样采购的最小板…"）后**自主**完成：真 LLM 规划（`deepseek-chat`，role=`wishful_planner`，1 轮通过，`is_fallback=false`）→ 真立创 MCP 现货核验（`C25804`/`C124375` 均 `instock`）+ 嘉立创 EDA 系统库核验（`getByLcscIds` 真封装 `0603WAF1002T5E`/`HDR-M_2.54_1x2P`）→ 独立 Critic（role=`independent_critic`）结构化裁决批准（5 条证据）→ HITL 批准 → 几何求解器按 `sch_SourcePin.getGeometry` 真实引脚坐标 + 源网表自动连线（3/3 全 `auto=true`，无人工坐标）→ 执行器放件 3/3 → **编辑器网表 vs 源网表逐引脚 0 差异** → PCB 导入 3 器件 → 板框 600×400 mil → 自动布局 3/3（6.4s）→ 自动布线 3/3 网络（5.0s）→ 保存 → schema 补齐 → 官方 `format validate` SCH/PCB **0 error** → **重开复核**：网表再比对 0 差异、PCB 3 器件/5 走线、**DRC passed 0 违规**。`result=REPRO_OK`，全程 4 分 55 秒。证据 `evidence/wishful_agent/`（含报告 JSON、日志、复刻工程 `repro_v39.eprj3/`、如实披露的上游问题与修复）。**与 v1.7 手工规格路径互为独立证据，口径不混用。**
 
 评分公式：`RI = D + S + M + C`（上限 25 / 35 / 25 / 15）。
 
@@ -75,10 +78,10 @@
 | G5 | 独立 Critic + HITL + 真实回写门控 | `critic_independent=True`；双门控；**2026-12-31 经批准真实回写原理图成功，未批准被拒**；不自动下单/付费 | 达成 |
 | G6 | 可制造性 M 维 + 只读工艺快照 | 四类实测零违规 coverage=1.0；四档 `page_exact`；6 类篡改回退 | 达成 |
 | G7 | D30 载流/阻抗联立（一阶） | 8 组矩阵 + 联立两态；系数 `assumed=True` | 达成（一阶） |
-| G8 | 可复现与质量护栏 | 15 套件 298/298、变异 10/10、Node 0 error；4 离线案例 + 1 真 API 案例 | 达成 |
+| G8 | 可复现与质量护栏 | 16 套件 309/309、变异 10/10、Node 0 error；4 离线案例 + 1 真 API 案例 | 达成 |
 | G9 | 云端工程 + 桌面真应用 | 真 API 端到端 73.0→98.0、5 文档、56/56 现货、`real_api` 双真 | 达成 |
 | G10 | 模型接入与兼容性（至少 1 家） | DeepSeek `deepseek-chat` 实测通过（1 家）；多厂商未实测不计数 | 达成基线 |
-| G11 | 真复刻：在嘉立创EDA 里重造一块板（v1.7） | `demo_sensor` → 新工程/真实料号/导线/PCB/板框/自动布局布线；网表 100% 等价、DRC 0 违规、官方校验 0 error | 达成（小型单页板；如实披露画布重开渲染边界） |
+| G11 | 真复刻：在嘉立创EDA 里重造一块板（v1.7 手工规格 + **v1.8 智能体链路**） | `demo_sensor` → 新工程/真实料号/导线/PCB/板框/自动布局布线；网表 100% 等价、DRC 0 违规、官方校验 0 error | 达成（两条路径均 REPRO_OK：v1.7 手工规格 + v1.8 `WishfulReproAgent` 端到端；小型单页板；如实披露画布渲染需前台窗口的边界） |
 
 **如实披露的主要限制**（完整 7 条见 `ACCEPTANCE.md` §B）：`FAB.md` 不是 Gerber/Excellon 实体（严格口径 D=20.0、RI=**93.0**）；lceda-pro PCB 画布回写未打通；D30 为一阶经验假设非板厂认证；多模型兼容仅实测 1 家。
 
@@ -154,6 +157,7 @@ python cases/run_cases.py --real   # 追加案例 5（需自备凭证，Windows�
 | 2026-12-31 | 赛事留痕 | `#嘉立创EDA AI生态热身赛` 话题、目标验收表、5 个可运行案例、模型验证记录、视频脚本与提交清单 |
 | 2026-12-31 | 仓库公开 | 创建 GitHub 公开仓库并推送 `main`、标签 `v1.1`–`v1.6`/`submission-2026-12-31`；回填仓库地址与提交清单状态 |
 | 2026-12-31 | v1.7 真复刻 | `scripts/repro_board.py`：一条命令在 lceda-pro 新建工程重造 `demo_sensor`（真实料号 C25804/C124375、导线、PCB 板框、自动布局/布线、DRC、官方校验）；网表 100% 等价、DRC 0 违规；修读取器层数误算（34→2）；`15 套件 298/298` |
+| 2027-01-01 | **v1.8 智能体链路 REPRO_OK** | `src/wishful_repro.py` `WishfulReproAgent` 端到端：LLM 规划→MCP 现货+系统库核验→独立 Critic→HITL→几何求解器自动连线→执行器 9 步；v39 一把过（放件 3/3、连线 3/3 全 auto、网表 0 差异、布局布线 3/3、校验 0 error、重开 DRC 0 违规），全程 4 分 55 秒。攻坚修复 3 项上游问题：CLI 回执 120s 必超时改以编辑器器件数判定（`editor_state_polled`）、`lc stop` 不杀进程树致脏主进程挂死改 taskkill 全杀、JS_ENSURE 加 4 次重试；离线护栏固化边界 6 清凭证；`16 套件 309/309`；证据 `evidence/wishful_agent/` |
 
 > 透明说明：受限于 GitHub 账号于 12-31 才建立，v1.1–v1.6 的提交是在 12-31 一次性回填入库（author/committer 时间取各版本真实形成时间），并非在 12-28～12-30 期间逐日推送；原始版本包、回令与报告时间戳均可交叉验证。此后所有提交均为实时提交。
 
@@ -243,7 +247,7 @@ chiprevive-competition-trace/
 8. **样例料号 sidecar 覆盖边界**：39 条经真 MCP 严格核对；7 个非采购件排除；17 个仅经指挥端显式批准（`approved_by + reason + 真实现货`）才注入，未批准一律 `unknown`。
 9. **能力快照与 D30 一阶模型边界**：快照 sha256 只保证只读完整性，**非密码学签名**；D30 散热/耦合系数为一阶经验假设（`assumed=True`），非场求解、非板厂认证，高速/大电流板须以场求解器与实测阻抗条/热仿真复核。
 10. **制造文件实体边界**：`FAB.md` 不含 Gerber/Excellon 实体文件，须由 EDA 导出，本引擎不伪装已生成；严格口径下该项扣 5 分，终态 RI=**93.0**（未批准 final=82.4）。
-11. **真复刻边界（v1.7 实测）**：目前只跑通**小型单页板**（`demo_sensor` 3 器件/3 网络）；布局布线用 lceda-pro 内置自动引擎，不是自研布线器；`ChipRevive 复刻板.eprj3` 未含 Gerber。另：本机 lceda-pro V4.1.140 在"关闭→归一化→重开"后 **PCB 画布渲染异常**（数据、网表、DRC、官方校验均正常通过，API 可读 3 器件/5 走线；同会话内渲染正常，见 `evidence/repro_board/03_pcb_rendered_earlier_run.png`；未归一化的原始保存副本重开同样不显示，非归一化引起）。如实披露，不宣称画布显示已解决。
+11. **真复刻边界（v1.7 手工规格 + v1.8 智能体链路实测）**：目前只跑通**小型单页板**（`demo_sensor` 3 器件/3 网络）；布局布线用 lceda-pro 内置自动引擎，不是自研布线器；复刻工程未含 Gerber。智能体链路（v1.8）的三项上游问题已查明并修复、且修复后 REPRO_OK：① CLI `invoke` 回执 120s 必超时但导入实际完成 → 以编辑器 PCB 真实器件数判定（`editor_state_polled`，报告如实标注）；② `lc.cli("stop")` 不杀 Electron 进程树，多轮失败后脏主进程挂死项目数据 API → 复跑前 taskkill 全杀；③ 冷启动后立即打开新工程 render 偶发未就绪 → JS_ENSURE 4 次重试 + 弹窗兜底。另：编辑器仅 `getCurrentRenderedAreaImage` 一条图像通道（原型链枚举确认无 export/screenshot API），窗口被完全遮挡时 Electron 暂停渲染返回静止黑帧，**画布截图需窗口真实前台**（GUI 场景实测可用，演示视频含真实画面）；工程数据以文件与 API 读数为准。
 
 ---
 

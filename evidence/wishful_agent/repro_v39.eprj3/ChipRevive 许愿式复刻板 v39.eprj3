@@ -1,0 +1,96 @@
+{
+  "name": "ChipRevive 许愿式复刻板 v39",
+  "owner_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "creator_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "created_at": "2027-01-01 00:13:39",
+  "updated_at": "2027-01-01 00:13:39",
+  "modifier_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "content": "ChipRevive 真复刻：由旧工程按网表重建（自动生成，勿手改）",
+  "archive": false,
+  "cbb_project": 0,
+  "thumb": "",
+  "ticket": 1,
+  "g_ticket": 1,
+  "boards": [],
+  "block_symbol_attrs_groups": {},
+  "default_sheet": "8f6292a149e0907d",
+  "branch_uuid": "",
+  "pcb_count": 0,
+  "format": "folder",
+  "profile": {
+    "boards": {
+      "b8eb6b3b92b873db": {
+        "uuid": "b8eb6b3b92b873db",
+        "title": "Board1",
+        "zIndex": 1
+      }
+    },
+    "schematics": {
+      "794e3c4da8ddc77a": {
+        "uuid": "794e3c4da8ddc77a",
+        "name": "Schematic1",
+        "board": "b8eb6b3b92b873db",
+        "source": "",
+        "version": "1798733674735",
+        "updateTime": 1798733674735
+      }
+    },
+    "sheets": {
+      "be30098bd6d401ea": {
+        "uuid": "be30098bd6d401ea",
+        "title": "P1",
+        "schematic_uuid": "794e3c4da8ddc77a",
+        "zIndex": 1,
+        "source": "",
+        "version": "1798733674735",
+        "updateTime": 1798733674735
+      }
+    },
+    "pcbs": {
+      "10bf6400b0d60cb7": {
+        "uuid": "10bf6400b0d60cb7",
+        "title": "PCB1",
+        "board": "b8eb6b3b92b873db",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1798733752132",
+        "updateTime": 1798733752132
+      }
+    },
+    "panels": {
+      "d32edf3060e711c1": {
+        "uuid": "d32edf3060e711c1",
+        "title": "Panel1",
+        "zIndex": null
+      }
+    },
+    "blockSymbols": {},
+    "owner": {
+      "uuid": "0819f05c4eef4c71ace90d822a990e87"
+    },
+    "simSchematics": {},
+    "simulations": {}
+  },
+  "config": {
+    "defaultSheet": "8f6292a149e0907d",
+    "settings": {
+      "UNIVERSAL": {
+        "dataType": "UNIVERSAL",
+        "data": {
+          "allowLibRename": true,
+          "defaultNetName": true,
+          "wireMultipleNet": true,
+          "netFlagCrossLayerConnection": true,
+          "netLabelCrossPageConnection": true,
+          "busGenerateNetClass": true,
+          "relevanceDisplayRow": "SINGLE",
+          "relevanceBelongSchPage": "NAME",
+          "relevanceLocation": "ZONE",
+          "multipartCrossLayer": true,
+          "nonElectronicAddIntoBom": false,
+          "nonElectronicUpdatePcb": false
+        }
+      }
+    }
+  }
+}

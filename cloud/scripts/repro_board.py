@@ -238,6 +238,31 @@ def _wait_popen_with_dialog(proc, project_word, timeout=180):
     return True
 
 
+def _poll_pcb_components(sid, lc, project_word, budget=90):
+    """CLI invoke 回执不可信时，以编辑器真实状态为准：轮询 PCB 器件数。
+
+    背景（v36 实测 2026-12-31）：importChanges 的层警告弹窗被点掉后，JS 在
+    render 里继续完成导入（实测 PCB 器件数=3），但 CLI invoke 等待循环在
+    120s 预算耗尽后放弃回执（REQUEST_TIMEOUT / "result will be discarded"）。
+    因此判定导入是否完成不能依赖 CLI 回执，必须直接查询编辑器真实状态。
+    返回器件数（>0 即导入成功），0 表示超时未完成。
+    """
+    t0 = time.time()
+    js = ("const ids = await eda.pcb_PrimitiveComponent.getAllPrimitiveId(); "
+          "return {count: (ids || []).length};")
+    while time.time() - t0 < budget:
+        try:
+            r = lc.invoke(sid, js, timeout=30000)
+            c = ((r.get("value") or {}).get("count")) or 0
+            if c:
+                return int(c)
+        except Exception:
+            pass
+        _win_click_confirm(project_word)  # 兜底：弹窗可能再次出现
+        time.sleep(4)
+    return 0
+
+
 # ---------------- JS 片段 ----------------
 JS_ENSURE = r'''
 const info = await eda.dmt_Project.getCurrentProjectInfo();
@@ -712,7 +737,22 @@ return {pid};
     sid = r["value"]["sessionId"]
     _wait_project(lc, sid)
     time.sleep(1.0)
-    meta = lc.value(sid, JS_ENSURE)
+    # JS_ENSURE 加重试（v37 教训 2026-12-31）：冷启动后打开刚落盘的工程时
+    # render 偶发未就绪，同步 invoke 可能 120s 超时（UNKNOWN_OR_STILL_RUNNING）。
+    # 缩短单次预算快速失败，重试期间点弹窗兜底；JS 在 render 里若已完成挂起
+    # 队列会自动恢复，后续重试通常秒回。
+    meta = None
+    for attempt in range(4):
+        try:
+            meta = lc.value(sid, JS_ENSURE, timeout=60000)
+            break
+        except RuntimeError as e:
+            say("      ensure 第 %d 次未获回执（%s）-> 弹窗兜底 + 重试"
+                % (attempt + 1, str(e)[:90]))
+            _win_click_confirm(args.name)
+            time.sleep(5)
+    if not meta:
+        raise RuntimeError("工程图页/PCB 文档确认失败（JS_ENSURE 多次超时）")
     say("      原理图 %s / 图页 %s；PCB %s" % (
         meta["schematicName"], meta["pageName"],
         ", ".join(p["name"] for p in meta["pcbs"])))
@@ -765,9 +805,12 @@ return {pid};
 
     # ---------- PCB ----------
     say("[6/9] PCB：原理图导入 -> 板框 -> 自动布局 -> 自动布线 -> 保存")
-    proc = lc.invoke(sid, JS_PCB_IMPORT, {"pcbUuid": pcb["uuid"]}, timeout=120000,
+    # CLI invoke 的等待预算降到 45s：弹窗点击（8/16/24s）后 JS 继续在 render
+    # 里执行导入；CLI 放弃回执不影响导入本身，完成与否由 _poll_pcb_components
+    # 以编辑器真实器件数判定（v36 教训：120s 回执预算必然超时但导入实际完成）。
+    proc = lc.invoke(sid, JS_PCB_IMPORT, {"pcbUuid": pcb["uuid"]}, timeout=45000,
                      background=True)
-    ok = _wait_popen_with_dialog(proc, args.name, timeout=150)
+    ok = _wait_popen_with_dialog(proc, args.name, timeout=60)
     out, err = proc.communicate()
     imp = None
     for line in reversed((out or "").strip().splitlines()):
@@ -779,7 +822,14 @@ return {pid};
             except ValueError:
                 pass
     if not imp or not imp.get("ok"):
-        raise RuntimeError("原理图导入 PCB 未完成/超时：%s" % str(imp or out or err)[:300])
+        polled = _poll_pcb_components(sid, lc, args.name, budget=90)
+        if not polled:
+            raise RuntimeError("原理图导入 PCB 未完成/超时：%s" % str(imp or out or err)[:300])
+        say("      CLI 回执超时 -> 以编辑器真实状态为准：PCB 器件 %d 个" % polled)
+        imp = {"ok": True, "value": {"imported": True, "componentCount": polled,
+                                     "receipt": "editor_state_polled",
+                                     "note": "CLI invoke 回执超时（上游已知问题），"
+                                             "以编辑器 PCB 真实器件数为准"}}
     imp = imp["value"]
     log["pcb_import"] = imp
     say("      导入完成：PCB 器件 %d 个" % imp.get("componentCount", 0))

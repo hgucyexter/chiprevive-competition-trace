@@ -41,6 +41,10 @@ MODULES = [
 
 
 def main():
+    # 边界 6：离线护栏必须在无 token/key 的环境下运行——在线能力（真 MCP /
+    # 真 LLM）由专项验收单独覆盖，护栏只验证契约与逻辑，不随启动环境漂移。
+    os.environ.pop('LCSC_MCP_TOKEN', None)
+    os.environ.pop('LLM_API_KEY', None)
     grand = 0
     for mod, expected in MODULES:
         print("\n" + "=" * 64)
