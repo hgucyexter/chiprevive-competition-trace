@@ -53,7 +53,7 @@ git show --stat v1.6
 sha256sum dist/chiprevive_cloud_v1.*.zip
 ```
 
-**预期**：`git log --reverse` 自 2026-12-29 至 2026-12-31 共 7 个提交（6 个版本回填 + 1 个留痕归档），时间单调递增；步骤 3 的 `diff` 无输出；`v1.4` 的 zip SHA256 为 `c745e3db8bfa5e510c3bd6500c467c5047b84e27267996199dc1e50cfc81c0f2`，与 `README.md` §10 表一致。
+**预期**：`git log --reverse` 自 2026-12-29 至 2026-12-31 共 8 个提交（6 个版本回填 + 2 个实时留痕提交：赛事留痕归档、仓库公开回填），时间单调递增；步骤 3 的 `diff` 无输出；`v1.4` 的 zip SHA256 为 `c745e3db8bfa5e510c3bd6500c467c5047b84e27267996199dc1e50cfc81c0f2`，与 `README.md` §10 表一致。远端仓库：<https://github.com/hgucyexter/chiprevive-competition-trace>（Public）。
 
 ---
 

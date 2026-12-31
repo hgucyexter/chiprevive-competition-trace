@@ -17,7 +17,7 @@
 获取代码：
 
 ```bash
-git clone <本仓库地址>
+git clone https://github.com/hgucyexter/chiprevive-competition-trace.git
 cd chiprevive-competition-trace
 ```
 

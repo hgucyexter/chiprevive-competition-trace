@@ -2,6 +2,8 @@
 
 `#嘉立创EDA AI生态热身赛`
 
+> **GitHub 公开仓库**：<https://github.com/hgucyexter/chiprevive-competition-trace>（Public，`main` 分支 + 标签 `v1.1`–`v1.6`、`submission-2026-12-31`）
+>
 > **参赛赛道**：AI Agent 赛道（独立 Agent / Workflow：13 专家多 Agent DAG + 独立 Critic + HITL + 真实大模型 + 真实供应链 MCP）
 > **作品版本**：v1.6（2026-12-30 口径）｜**仓库归档**：2026-12-31
 > **一句话**：让沉睡的开源硬件工程，变成能一键复刻的活订单——DRC 告诉你板子能不能造，芯活告诉你能不能复刻、怎么把它救活。
@@ -85,7 +87,7 @@
 | 凭证 | 案例 1–4 **不需要**；案例 5 需要 | 离线案例自动清除 `LLM_*` / `LCSC_*` / `CHIPREVIVE_ALLOW_REAL_WRITE`，保证确定性；仓库不含任何密钥 |
 
 ```bash
-git clone <本仓库 GitHub 地址>
+git clone https://github.com/hgucyexter/chiprevive-competition-trace.git
 cd chiprevive-competition-trace
 # 无需 pip install；验证环境：
 python --version        # >= 3.11（Windows 可用 py -3；macOS/Linux 用 python3）
@@ -143,6 +145,7 @@ python cases/run_cases.py --real   # 追加案例 5（需自备凭证，Windows�
 | 2026-12-30 | v1.5 / 005 | 修快照 3 处真实缺陷；四档 `page_exact`；D30 8 组矩阵 + 载流/阻抗联立；13 套件 284/284 |
 | 2026-12-30 | v1.6 / 006 | 补 `FAB.md` 真实落盘消除占位满分；真 API 56/56、5 文档、RI 73.0→98.0；**14 套件 290/290** |
 | 2026-12-31 | 赛事留痕 | `#嘉立创EDA AI生态热身赛` 话题、目标验收表、5 个可运行案例、模型验证记录、视频脚本与提交清单 |
+| 2026-12-31 | 仓库公开 | 创建 GitHub 公开仓库并推送 `main`、标签 `v1.1`–`v1.6`/`submission-2026-12-31`；回填仓库地址与提交清单状态 |
 
 > 透明说明：受限于 GitHub 账号于 12-31 才建立，v1.1–v1.6 的提交是在 12-31 一次性回填入库（author/committer 时间取各版本真实形成时间），并非在 12-28～12-30 期间逐日推送；原始版本包、回令与报告时间戳均可交叉验证。此后所有提交均为实时提交。
 
