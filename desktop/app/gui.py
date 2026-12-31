@@ -19,6 +19,11 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import backend
 import preview
+import realview
+try:
+    from PIL import Image, ImageTk
+except ImportError:
+    Image = ImageTk = None
 
 BG = '#12161f'
 PANEL = '#1b2130'
@@ -51,11 +56,23 @@ class App:
         self.pv_ids = {}          # ref -> [canvas item ids]
         self.pv_hl = None
         self.pv_tf = None         # (scale, ox, oy)
+        self.rv = realview.RealView()
+        self.pv_real_src = None   # 嘉立创 EDA 真实画布 PNG 路径
+        self.pv_real_img = None   # PIL Image
+        self.pv_real_photo = None # Tk PhotoImage（防 GC）
+        self.pv_real_tf = (1.0, 0, 0)  # (scale, ox, oy)
+        self.mirror_on = False
+        self._mirror_busy = False
         self._build()
+        self.root.protocol('WM_DELETE_WINDOW', self._close)
         self.root.after(120, self._drain)
         threading.Thread(target=self._probe_all, daemon=True).start()
         self._refresh_reports()
         self._load_project(self.path_var.get())
+
+    def _close(self):
+        self.mirror_on = False
+        self.root.destroy()
 
     # ---------------------------------------------------------------- 卡片
     def _card(self, parent, title):
@@ -204,6 +221,27 @@ class App:
         self.pv_info = tk.Label(pvbar, text='未加载工程', bg=PANEL, fg=MUTED,
                                 font=('Microsoft YaHei UI', 8), anchor='e')
         self.pv_info.pack(side='right', padx=10)
+        # 真实图工具条：直接显示嘉立创 EDA 画布渲染，不用自绘示意
+        pvbar2 = tk.Frame(pvf, bg=PANEL, highlightbackground=LINE, highlightthickness=1)
+        pvbar2.pack(fill='x')
+        self.real_var = tk.BooleanVar(value=False)
+        tk.Checkbutton(pvbar2, text='嘉立创 EDA 真实图', variable=self.real_var,
+                       command=self._real_toggle, bg=PANEL, fg=ACCENT,
+                       selectcolor=PANEL, activebackground=PANEL,
+                       font=('Microsoft YaHei UI', 9, 'bold')).pack(side='left', padx=(8, 4), pady=4)
+        self.real_kind = ttk.Combobox(pvbar2, width=9, state='readonly',
+                                      values=('原理图', 'PCB', '当前画布'))
+        self.real_kind.set('原理图')
+        self.real_kind.pack(side='left', padx=2)
+        ttk.Button(pvbar2, text='抓取真实图', command=self._real_grab).pack(side='left', padx=4)
+        self.mirror_var = tk.BooleanVar(value=False)
+        tk.Checkbutton(pvbar2, text='实时镜像', variable=self.mirror_var,
+                       command=self._real_toggle_mirror, bg=PANEL, fg=TEXT,
+                       selectcolor=PANEL, activebackground=PANEL).pack(side='left', padx=4)
+        ttk.Button(pvbar2, text='在 EDA 中打开', command=self._real_open_eda).pack(side='left', padx=4)
+        self.real_info = tk.Label(pvbar2, text='', bg=PANEL, fg=MUTED,
+                                  font=('Microsoft YaHei UI', 8), anchor='e')
+        self.real_info.pack(side='right', padx=8)
         self.canvas = tk.Canvas(pvf, bg='#0e131c', highlightthickness=0)
         self.canvas.pack(fill='both', expand=True)
         self.canvas.bind('<MouseWheel>', self._pv_zoom)
@@ -403,6 +441,16 @@ class App:
         self.pv_info.config(text=f'{meta["fmt"] or "工程"} · {meta["layers"]} 层 · 解析诊断 {meta["diag"]}')
         self.status.set(f'已加载 {data["preview"]["name"]}｜{len(data["comps"])} 器件 / '
                         f'{len(data["nets"])} 网络｜预览来自工程文件真实解析')
+        # 切换工程必须清掉上一工程的真实图，绝不用旧图冒充当前工程
+        self.pv_real_src = None
+        self.pv_real_img = None
+        sid = (self.rv.alive_session(data['path'])
+               if data['path'].lower().endswith('.eprj3') else None)
+        if sid:
+            self.real_var.set(True)
+            self._real_grab()
+        elif self.real_var.get():
+            self._pv_redraw()
 
     def _fill_tree(self, data):
         t = self.tree
@@ -526,6 +574,9 @@ class App:
         return data['items'], data['bbox'], data.get('unit_note', '')
 
     def _pv_redraw(self):
+        if self.real_var.get():
+            self._pv_show_real()
+            return
         c = self.canvas
         c.delete('all')
         self.pv_ids = {}
@@ -542,6 +593,134 @@ class App:
         title = ('原理图预览' if self.pv_kind == 'schem' else 'PCB 预览（板框 / 器件 / 焊盘）')
         title += '　|　单击器件框 → 打开立创商城页'
         self._draw_scene(items, bbox, title + ('　|　' + note if note else ''))
+
+    # ------------------------------------------------- 嘉立创 EDA 真实画布图
+    def _pv_show_real(self, path=None, reset=True):
+        """在预览框显示嘉立创 EDA 真实渲染 PNG（官方 getCurrentRenderedAreaImage）。"""
+        if path:
+            self.pv_real_src = path
+        c = self.canvas
+        c.delete('all')
+        self.pv_ids = {}
+        self.pv_hl = None
+        if not self.pv_real_src or Image is None or ImageTk is None:
+            c.create_text(12, 12, anchor='nw', fill=MUTED,
+                          font=('Microsoft YaHei UI', 10),
+                          text='尚无嘉立创 EDA 真实画布图\n'
+                               '点「在 EDA 中打开」或「抓取真实图」从真实编辑器获取\n'
+                               '（不会用自绘示意图冒充真实图）')
+            self.real_info.config(text='等待真实图')
+            return
+        if (reset or self.pv_real_img is None
+                or getattr(self, '_real_img_path', None) != self.pv_real_src):
+            self.pv_real_img = Image.open(self.pv_real_src).convert('RGB')
+            self._real_img_path = self.pv_real_src
+            w = max(c.winfo_width(), 640)
+            h = max(c.winfo_height(), 400)
+            iw, ih = self.pv_real_img.size
+            s = min((w - 20) / iw, (h - 20) / ih)
+            self.pv_real_tf = (s, (w - iw * s) / 2, (h - ih * s) / 2)
+        s, ox, oy = self.pv_real_tf
+        iw, ih = self.pv_real_img.size
+        dw, dh = max(1, int(iw * s)), max(1, int(ih * s))
+        resized = self.pv_real_img.resize((dw, dh), Image.Resampling.LANCZOS)
+        self.pv_real_photo = ImageTk.PhotoImage(resized)
+        c.create_image(ox, oy, anchor='nw', image=self.pv_real_photo)
+        c.create_rectangle(0, 0, max(c.winfo_width(), 640), 22, fill='#0b1220', outline='')
+        c.create_text(10, 3, anchor='nw', fill='#93c5fd',
+                      font=('Microsoft YaHei UI', 9),
+                      text='嘉立创 EDA 真实渲染画布（getCurrentRenderedAreaImage）'
+                           f' · {os.path.basename(self.pv_real_src)} · {iw}×{ih}')
+        self.real_info.config(text=f'EDA 真实图 · {os.path.getsize(self.pv_real_src) // 1024} KB')
+
+    def _real_toggle(self):
+        if self.real_var.get():
+            self._pv_show_real()
+            if not self.pv_real_src:
+                self._real_grab()
+        else:
+            self._pv_redraw()
+
+    def _real_kind_code(self):
+        return {'原理图': 'sch', 'PCB': 'pcb', '当前画布': 'current'}.get(
+            self.real_kind.get(), 'current')
+
+    def _real_grab(self):
+        path = self.path_var.get().strip()
+        mode = self._real_kind_code()
+
+        def work():
+            try:
+                sid = self.rv.alive_session(path) if path.lower().endswith('.eprj3') else None
+                if not sid:
+                    self.q.put(('status', '该工程未在嘉立创 EDA 中打开｜点「在 EDA 中打开」'))
+                    return
+                png, meta = self.rv.capture(sid, mode=mode)
+                self.q.put(('real_img', (png, meta, path)))
+                self.q.put(('status', f'已从嘉立创 EDA 抓取真实画布图（{meta["bytes"] // 1024} KB）'))
+            except Exception as e:
+                self.q.put(('log', ('抓取真实图失败：' + repr(e), 'err')))
+                self.q.put(('status', '真实图抓取失败｜详见日志'))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _real_open_eda(self):
+        path = self.path_var.get().strip()
+        if not path.lower().endswith('.eprj3') or not os.path.exists(path):
+            messagebox.showinfo('需嘉立创 EDA 工程',
+                                '「在 EDA 中打开」只支持 .eprj3 工程目录。\n'
+                                '当前工程：' + path)
+            return
+
+        def work():
+            try:
+                sid, msg = self.rv.open_project(path)
+                self.q.put(('log', (msg, 'ok')))
+                self.q.put(('real_on', None))
+                png, meta = self.rv.capture(sid, mode=self._real_kind_code())
+                self.q.put(('real_img', (png, meta, path)))
+                self.q.put(('status', '嘉立创 EDA 已打开工程并抓到真实画布图'))
+            except Exception as e:
+                self.q.put(('log', ('EDA 打开/抓图失败：' + repr(e), 'err')))
+                self.q.put(('status', 'EDA 打开失败｜详见日志'))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _real_toggle_mirror(self):
+        self.mirror_on = self.mirror_var.get()
+        if self.mirror_on:
+            self.real_var.set(True)
+            threading.Thread(target=self._real_mirror_loop, daemon=True).start()
+        else:
+            self.status.set('实时镜像已停止')
+
+    def _real_mirror_loop(self):
+        while self.mirror_on:
+            if not self._mirror_busy:
+                self._mirror_busy = True
+                try:
+                    path = self.path_var.get().strip()
+                    sid = (self.rv.alive_session(path)
+                           if path.lower().endswith('.eprj3') else None)
+                    if sid:
+                        png, meta = self.rv.capture(sid, mode='current')
+                        self.q.put(('real_img', (png, meta, path)))
+                except Exception as e:
+                    self.q.put(('log', ('实时镜像：' + repr(e)[:140], 'warn')))
+                finally:
+                    self._mirror_busy = False
+            for _ in range(6):
+                if not self.mirror_on:
+                    break
+                time.sleep(0.5)
+
+    def _pv_real_zoom(self, e):
+        if not self.pv_real_img:
+            return
+        s, ox, oy = self.pv_real_tf
+        f = 1.15 if e.delta > 0 else 1 / 1.15
+        s2 = max(0.05, min(s * f, 6))
+        wx, wy = (e.x - ox) / s, (e.y - oy) / s
+        self.pv_real_tf = (s2, e.x - wx * s2, e.y - wy * s2)
+        self._pv_show_real(reset=False)
 
     def _draw_scene(self, items, bbox, caption):
         c = self.canvas
@@ -585,9 +764,15 @@ class App:
                       text=caption)
 
     def _pv_fit(self):
-        self._pv_redraw()
+        if self.real_var.get() and self.pv_real_src:
+            self._pv_show_real(reset=True)
+        else:
+            self._pv_redraw()
 
     def _pv_zoom(self, e):
+        if self.real_var.get() and self.pv_real_img:
+            self._pv_real_zoom(e)
+            return
         if not self.pv or not self.pv_tf or not self._pv_items()[0]:
             return
         f = 1.15 if e.delta > 0 else 1 / 1.15
@@ -606,7 +791,15 @@ class App:
         self._press = (e.x, e.y)
 
     def _pv_pan_move(self, e):
-        if not hasattr(self, '_pan') or not self.pv_tf or not self.pv:
+        if not hasattr(self, '_pan'):
+            return
+        if self.real_var.get() and self.pv_real_img:
+            s, ox, oy = self.pv_real_tf
+            self.pv_real_tf = (s, ox + e.x - self._pan[0], oy + e.y - self._pan[1])
+            self._pan = (e.x, e.y)
+            self._pv_show_real(reset=False)
+            return
+        if not self.pv_tf or not self.pv:
             return
         s, ox, oy = self.pv_tf
         dx, dy = e.x - self._pan[0], e.y - self._pan[1]
@@ -637,6 +830,8 @@ class App:
 
     def _pv_click(self, e):
         """单击（非拖拽）器件框 → 打开其立创商城页；无料号则如实提示。"""
+        if self.real_var.get():
+            return  # 真实图模式为嘉立创画布截图，器件框点击功能在「示意预览」模式
         press = getattr(self, '_press', None)
         if press and (abs(e.x - press[0]) > 4 or abs(e.y - press[1]) > 4):
             return  # 这次是拖拽平移
@@ -970,6 +1165,14 @@ class App:
                     self.wb_txt.see('end')
                 elif kind == 'project_loaded':
                     self._on_project_loaded(val)
+                elif kind == 'real_on':
+                    self.real_var.set(True)
+                elif kind == 'real_img':
+                    png, meta, proj = val
+                    if proj and proj != self.path_var.get().strip():
+                        continue  # 工程已切换：丢弃过期真实图，防止张冠李戴
+                    self.real_var.set(True)
+                    self._pv_show_real(png, reset=True)
                 elif kind == 'result':
                     res = val
                     rep = res['report']
