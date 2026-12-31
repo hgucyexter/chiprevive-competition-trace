@@ -30,11 +30,11 @@
 | **③ 迭代提质与多 Agent** | 13 个专家按 5 阶段 DAG；独立 Critic 结构化 JSON 裁决；HITL；可执行几何提案默认拒绝、显式批准仅写内存 IR | 许愿模式 13 专家；几何提案两态可复现；真实 Critic 拒绝 2 条提案 |
 | **④ 真实供应链** | 立创商城 MCP（OAuth 2.0 + PKCE，`mcp:invoke`）逐件实时查料；严格状态 `instock/alt/unknown/eol=0`，严禁用器件值猜料号 | **56/56 BOM 采购件实时 `instock`**，S=35.0；无凭证时诚实降级 S=0 |
 | **⑤ 双形态交付** | `cloud/` Python 标准库云端引擎（零第三方依赖）+ `desktop/` 桌面真应用（C 启动器 + tkinter GUI + 真实后端） | 同一引擎两种交付；桌面真实调用 API，不出假画面 |
-| **⑥ 嘉立创 EDA 真实回写（原理图 Source API）** | `lceda-pro` CLI 会话 + `real_eda_writeback()`：未批准拒绝；人工批准后真实写原理图并等持久化/一致性屏障 | 2026-12-31 实测 `primitiveId=038225152a0388ff` 落盘 `P1.esch2`，`persist ready=true`、`consistent=true`，官方校验 0 error；PCB 画布回写仍未打通 |
+| **⑥ 嘉立创 EDA 真实回写（原理图 Source API）** | `lceda-pro` CLI 会话 + `real_eda_writeback()`：未批准拒绝；人工批准后真实写原理图并等持久化/一致性屏障 | 2026-12-31 实测 `primitiveId=39f029dee48a47fc` 落盘 `P1.esch2`，`persist ready=true`、`consistent=true`，官方校验 0 error；PCB 画布回写仍未打通 |
 
 ### 2.1 终态 RI 逐维证据（可复算）
 
-> **2026-12-31 真实 EDA 回写实测**：在 lceda-pro V4.1.140 可见会话中运行探针工程 `chiprevive-eda-demo.eprj3`，桌面后端 `real_eda_writeback()` 在**未批准**时抛 `PermissionError` 拒绝；**人工批准**后经原理图 Source API 真实写入审阅注记（`primitiveId=038225152a0388ff`），`persist ready=true`、`consistent=true`，且本次 `primitiveId` 已出现在落盘的 `P1.esch2` 中（`ChipRevive-RW` 注记共 7 处），官方 `format validate` **0 error**（1 warning / 1 info）。证据：`evidence/real_writeback/`（README、result.json、终端输出截图、原理图截图、`.esch2` 副本）。同时修复了 `desktop/app/backend.py::real_eda_writeback` 等待屏障调用 `LcedaRunner` 的真实缺陷。**PCB 画布回写仍未打通，不作为可用通道。**
+> **2026-12-31 真实 EDA 回写实测**：在 lceda-pro V4.1.140 可见会话中运行探针工程 `chiprevive-eda-demo.eprj3`，桌面后端 `real_eda_writeback()` 在**未批准**时抛 `PermissionError` 拒绝；**人工批准**后经原理图 Source API 真实写入审阅注记（`primitiveId=39f029dee48a47fc`），`persist ready=true`、`consistent=true`，且本次 `primitiveId` 已出现在落盘的 `P1.esch2` 中（`ChipRevive-RW` 注记共 8 处），官方 `format validate` **0 error**（1 warning / 1 info）。证据：`evidence/real_writeback/`（README、result.json、终端输出截图、原理图截图、`.esch2` 副本）。同时修复了 `desktop/app/backend.py::real_eda_writeback` 等待屏障调用 `LcedaRunner` 的真实缺陷。**PCB 画布回写仍未打通，不作为可用通道。**
 
 评分公式：`RI = D + S + M + C`（上限 25 / 35 / 25 / 15）。
 

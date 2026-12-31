@@ -14,7 +14,7 @@
     "approved": true,
     "submit": {
       "ok": true,
-      "primitiveId": "038225152a0388ff",
+      "primitiveId": "39f029dee48a47fc",
       "text_prefix": "ChipRevive-RW {\"action\": \"annotate_review_note\", ...}"
     },
     "persist": {
@@ -29,7 +29,7 @@
   "disk_check": {
     "file": "sch/Schematic1/P1.esch2",
     "primitiveId_in_file": true,
-    "chiprevive_rw_occurrences": 7,
+    "chiprevive_rw_occurrences": 8,
     "format_validate": {
       "ok": true,
       "error": 0,

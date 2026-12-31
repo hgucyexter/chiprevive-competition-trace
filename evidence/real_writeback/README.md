@@ -14,10 +14,10 @@
 |---|---|---|---|
 | 0 | `eda_status()` / `lceda-pro doctor` | `connected=true`，`桥接版本匹配 versionMatch=true`；桌面应用状态灯由橙转绿：「CLI v41.2.1-jlc-sa-win-x64.6 就绪 · 编辑器会话已连接」 | 会话连通 |
 | 1 | 未批准：`real_eda_writeback(..., approved=False)` | `PermissionError: 未获得用户对真实写入的明确批准` | **门控生效，未写入** |
-| 2 | 人工批准：`real_eda_writeback(..., approved=True)` | `submit: ok=True, primitiveId=038225152a0388ff`；`text="ChipRevive-RW {\\"action\\": \\"annotate_review_note\\", ...}"` | 提交成功 |
+| 2 | 人工批准：`real_eda_writeback(..., approved=True)` | `submit: ok=True, primitiveId=39f029dee48a47fc`；`text="ChipRevive-RW {\\"action\\": \\"annotate_review_note\\", ...}"` | 提交成功 |
 | 3 | 持久化屏障 | `persist: ready=True, pendingDocs=[]`（`waitedMs=0`） | 落盘就绪 |
 | 4 | 一致性屏障 | `consistent: consistent=True, timeout=False` | 文档一致 |
-| 5 | 磁盘校验：`sch/Schematic1/P1.esch2` | `ChipRevive-RW` 注记 7 处；**含本次 `primitiveId 038225152a0388ff` = True** | 真实落盘 |
+| 5 | 磁盘校验：`sch/Schematic1/P1.esch2` | `ChipRevive-RW` 注记 8 处；**含本次 `primitiveId 39f029dee48a47fc` = True** | 真实落盘 |
 | 6 | 官方格式校验 `lceda-pro format validate --file P1.esch2` | `ok=true`；`error=0 / warning=1 / info=1`（warning 为页文档段缺 CANVAS，info 为跨文档引用不在本文件） | 格式合法 |
 
 ## 附带修复（真实缺陷）
