@@ -1,4 +1,8 @@
-"""ChipRevive 桌面版 GUI（tkinter，标准库；仅调用真实后端）。"""
+"""ChipRevive 桌面版 GUI（tkinter，标准库；仅调用真实后端）。
+
+三栏 IDE 布局：左侧工程树 · 中间预览/日志/查料/RI/EDA 回写 · 右侧报告侧栏。
+预览由 app/preview.py 从工程文件真实解析绘制（不用假图）。
+"""
 import json
 import os
 import queue
@@ -12,6 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import backend
+import preview
 
 BG = '#12161f'
 PANEL = '#1b2130'
@@ -28,7 +33,7 @@ class App:
     def __init__(self, root):
         self.root = root
         self.root.title('ChipRevive 桌面版 · 真实 API 生产工作台')
-        self.root.geometry('1180x780')
+        self.root.geometry('1440x860')
         self.root.configure(bg=BG)
         try:
             self._icon = tk.PhotoImage(file=os.path.join(HERE, 'icon256.png'))
@@ -38,10 +43,19 @@ class App:
         self.q = queue.Queue()
         self.running = False
         self.last_result = None
+        self.pv = None            # preview.load_preview 结果
+        self.pv_kind = 'schem'
+        self.pv_page = 0
+        self.pv_ids = {}          # ref -> [canvas item ids]
+        self.pv_hl = None
+        self.pv_tf = None         # (scale, ox, oy)
         self._build()
         self.root.after(120, self._drain)
         threading.Thread(target=self._probe_all, daemon=True).start()
+        self._refresh_reports()
+        self._load_project(self.path_var.get())
 
+    # ---------------------------------------------------------------- 卡片
     def _card(self, parent, title):
         f = tk.Frame(parent, bg=PANEL, highlightbackground=LINE,
                      highlightthickness=1, padx=12, pady=8)
@@ -52,6 +66,26 @@ class App:
         v.pack(anchor='w', pady=(4, 0))
         return f, v
 
+    def _set_card(self, label, var, info, color=None):
+        var.config(text=info.get('label', ''), fg=color or (GREEN if info.get('ready') else AMBER))
+
+    def _probe_all(self):
+        backend.load_user_env()
+        for fn, var in ((backend.llm_status, self.v_llm),
+                        (lambda: backend.lcsc_status(), self.v_lcsc),
+                        (backend.eda_status, self.v_eda)):
+            try:
+                info = fn()
+                color = GREEN if info.get('ready') else (AMBER if '未连接' in str(info.get('label')) else RED)
+                self.q.put(('card', (var, info, color)))
+            except Exception as e:
+                self.q.put(('log', ('API 探测失败：' + str(e)[:200], 'err')))
+
+    def _log(self, msg, tag=None):
+        self.log.insert('end', msg + '\n', tag or '')
+        self.log.see('end')
+
+    # ---------------------------------------------------------------- 布局
     def _build(self):
         style = ttk.Style()
         try:
@@ -59,7 +93,7 @@ class App:
         except tk.TclError:
             pass
         style.configure('Treeview', background=PANEL, foreground=TEXT,
-                        fieldbackground=PANEL, rowheight=26)
+                        fieldbackground=PANEL, rowheight=24)
         style.configure('Treeview.Heading', background='#243049', foreground=TEXT)
         style.configure('TNotebook', background=BG, borderwidth=0)
         style.configure('TNotebook.Tab', background=PANEL, foreground=MUTED, padding=(14, 6))
@@ -102,11 +136,65 @@ class App:
         tk.Label(sample, text='内置真实样例：', bg=PANEL, fg=MUTED,
                  font=('Microsoft YaHei UI', 8)).pack(side='left')
         for name in ('pic_programmer.kicad_pcb', 'demo_sensor.eprj3', 'consistency.eprj3'):
-            ttk.Button(sample, text=name, command=lambda n=name: self.path_var.set(
-                os.path.join(backend.SAMPLES, n))).pack(side='left', padx=4)
+            ttk.Button(sample, text=name,
+                       command=lambda n=name: (self.path_var.set(
+                           os.path.join(backend.SAMPLES, n)),
+                           self._load_project(self.path_var.get()))).pack(side='left', padx=4)
 
-        nb = ttk.Notebook(self.root)
-        nb.pack(fill='both', expand=True, padx=14, pady=6)
+        # ---------------- 三栏主区 ----------------
+        main = tk.PanedWindow(self.root, orient='horizontal', sashwidth=5,
+                              bg=LINE, bd=0)
+        main.pack(fill='both', expand=True, padx=14, pady=(0, 6))
+
+        # 左：工程树
+        left = tk.Frame(main, bg=PANEL, highlightbackground=LINE, highlightthickness=1)
+        main.add(left, width=280, minsize=220, stretch='never')
+        tk.Label(left, text='工程树', bg=PANEL, fg=MUTED,
+                 font=('Microsoft YaHei UI', 9, 'bold')).pack(anchor='w', padx=10, pady=(8, 2))
+        self.tree = ttk.Treeview(left, show='tree', selectmode='browse')
+        self.tree.tag_configure('comp', foreground='#9ecbff')
+        self.tree.tag_configure('net', foreground='#a5f3fc')
+        self.tree.tag_configure('doc', foreground='#fbbf24')
+        self.tree.tag_configure('rep', foreground='#c4b5fd')
+        self.tree.tag_configure('dim', foreground=MUTED)
+        self.tree.pack(fill='both', expand=True, padx=6, pady=(2, 4))
+        self.tree.bind('<<TreeviewSelect>>', self._on_tree_select)
+        self.tree.bind('<Double-1>', self._on_tree_open)
+        tk.Label(left, text='单击器件→预览高亮；双击报告/文档→打开',
+                 bg=PANEL, fg=MUTED, font=('Microsoft YaHei UI', 8), wraplength=250,
+                 justify='left').pack(anchor='w', padx=10, pady=(0, 8))
+
+        # 中：功能页
+        center = tk.Frame(main, bg=BG)
+        main.add(center, width=820, minsize=520, stretch='always')
+        nb = ttk.Notebook(center)
+        nb.pack(fill='both', expand=True)
+
+        # 预览页
+        pvf = tk.Frame(nb, bg='#0e131c')
+        nb.add(pvf, text='预览')
+        pvbar = tk.Frame(pvf, bg=PANEL)
+        pvbar.pack(fill='x')
+        ttk.Button(pvbar, text='适应窗口', command=self._pv_fit).pack(side='left', padx=8, pady=6)
+        ttk.Button(pvbar, text='刷新预览',
+                   command=lambda: self._load_project(self.path_var.get())).pack(
+            side='left', padx=(0, 8), pady=6)
+        self.pv_kind_var = tk.StringVar(value='auto')
+        for k, t in (('auto', '自动'), ('schem', '原理图'), ('pcb', 'PCB')):
+            tk.Radiobutton(pvbar, text=t, variable=self.pv_kind_var, value=k,
+                           command=self._pv_switch, bg=PANEL, fg=TEXT,
+                           selectcolor=PANEL, activebackground=PANEL).pack(side='left', padx=4)
+        self.pv_page_combo = ttk.Combobox(pvbar, width=16, state='readonly')
+        self.pv_page_combo.pack(side='left', padx=8)
+        self.pv_page_combo.bind('<<ComboboxSelected>>', lambda e: self._pv_set_page())
+        self.pv_info = tk.Label(pvbar, text='未加载工程', bg=PANEL, fg=MUTED,
+                                font=('Microsoft YaHei UI', 8), anchor='e')
+        self.pv_info.pack(side='right', padx=10)
+        self.canvas = tk.Canvas(pvf, bg='#0e131c', highlightthickness=0)
+        self.canvas.pack(fill='both', expand=True)
+        self.canvas.bind('<MouseWheel>', self._pv_zoom)
+        self.canvas.bind('<ButtonPress-1>', self._pv_pan_start)
+        self.canvas.bind('<B1-Motion>', self._pv_pan_move)
 
         # 日志页
         logf = tk.Frame(nb, bg=PANEL)
@@ -176,6 +264,30 @@ class App:
         ttk.Button(edaf, text='执行真实回写', command=self._start_writeback).pack(anchor='w', padx=10)
         self.wb_txt = tk.Text(edaf, bg='#0e131c', fg=TEXT, relief='flat', font=('Consolas', 9))
         self.wb_txt.pack(fill='both', expand=True, padx=10, pady=8)
+        self.nb = nb
+
+        # 右：报告侧栏
+        right = tk.Frame(main, bg=PANEL, highlightbackground=LINE, highlightthickness=1)
+        main.add(right, width=330, minsize=280, stretch='never')
+        tk.Label(right, text='报告侧栏', bg=PANEL, fg=MUTED,
+                 font=('Microsoft YaHei UI', 9, 'bold')).pack(anchor='w', padx=10, pady=(8, 2))
+        self.rp_sum = tk.Label(right, text='尚无报告', bg=PANEL, fg=TEXT, wraplength=300,
+                               justify='left', font=('Microsoft YaHei UI', 9))
+        self.rp_sum.pack(anchor='w', padx=10, pady=(0, 4))
+        self.rp_list = tk.Listbox(right, bg='#0e131c', fg=TEXT, relief='flat',
+                                  font=('Consolas', 9), height=7, activestyle='none')
+        self.rp_list.pack(fill='x', padx=8, pady=4)
+        self.rp_list.bind('<<ListboxSelect>>', self._on_report_select)
+        rpbtns = tk.Frame(right, bg=PANEL)
+        rpbtns.pack(fill='x', padx=8)
+        ttk.Button(rpbtns, text='打开所选', command=self._open_selected_report).pack(side='left', padx=(0, 6))
+        ttk.Button(rpbtns, text='打开报告目录', command=lambda: os.startfile(backend.REPORTS)
+                   if os.path.isdir(backend.REPORTS) else None).pack(side='left')
+        tk.Label(right, text='内容预览', bg=PANEL, fg=MUTED,
+                 font=('Microsoft YaHei UI', 8, 'bold')).pack(anchor='w', padx=10, pady=(6, 2))
+        self.rp_txt = tk.Text(right, bg='#0e131c', fg=TEXT, relief='flat',
+                              font=('Consolas', 9), wrap='word')
+        self.rp_txt.pack(fill='both', expand=True, padx=8, pady=(0, 8))
 
         bar = tk.Frame(self.root, bg='#0e131c')
         bar.pack(fill='x', padx=14, pady=(0, 10))
@@ -186,29 +298,340 @@ class App:
         ttk.Button(bar, text='打开报告目录', command=lambda: os.startfile(backend.REPORTS)
                    if os.path.isdir(backend.REPORTS) else None).pack(side='right', padx=6)
 
-    def _set_card(self, label, var, info, color=None):
-        var.config(text=info.get('label', ''), fg=color or (GREEN if info.get('ready') else AMBER))
+    # ---------------------------------------------------------------- 工程
+    def _use_sample(self, name):
+        self.path_var.set(os.path.join(backend.SAMPLES, name))
+        self._load_project(self.path_var.get())
 
-    def _probe_all(self):
-        backend.load_user_env()
-        for fn, var in ((backend.llm_status, self.v_llm),
-                        (lambda: backend.lcsc_status(), self.v_lcsc),
-                        (backend.eda_status, self.v_eda)):
+    def _load_project(self, path):
+        path = (path or '').strip()
+        if not path or not os.path.exists(path):
+            return
+
+        def work():
             try:
-                info = fn()
-                color = GREEN if info.get('ready') else (AMBER if '未连接' in str(info.get('label')) else RED)
-                self.q.put(('card', (var, info, color)))
+                pv = preview.load_preview(path)
+                from readers import read
+                ir = read(path)
+                comps = [(c.ref, c.value, c.lcsc, c.mount, len(c.pads))
+                         for c in ir.components]
+                nets = [(n.name, len(n.members)) for n in ir.nets]
+                meta = {'layers': ir.stackup.layers,
+                        'fmt': ir.project.format or '',
+                        'diag': len(ir.diagnostics.events)}
+                self.q.put(('project_loaded', {'path': path, 'preview': pv,
+                                               'comps': comps, 'nets': nets,
+                                               'meta': meta}))
             except Exception as e:
-                self.q.put(('log', ('API 探测失败：' + str(e)[:200], 'err')))
+                self.q.put(('log', ('预览/工程树解析失败：' + repr(e), 'err')))
+        threading.Thread(target=work, daemon=True).start()
 
-    def _log(self, msg, tag=None):
-        self.log.insert('end', msg + '\n', tag or '')
-        self.log.see('end')
+    def _on_project_loaded(self, data):
+        self.pv = data['preview']
+        self.path_var.set(data['path'])
+        self._fill_tree(data)
+        self._pv_switch()
+        meta = data['meta']
+        self.pv_info.config(text=f'{meta["fmt"] or "工程"} · {meta["layers"]} 层 · 解析诊断 {meta["diag"]}')
+        self.status.set(f'已加载 {data["preview"]["name"]}｜{len(data["comps"])} 器件 / '
+                        f'{len(data["nets"])} 网络｜预览来自工程文件真实解析')
 
+    def _fill_tree(self, data):
+        t = self.tree
+        for i in t.get_children():
+            t.delete(i)
+        name = data['preview']['name']
+        meta = data['meta']
+        p = t.insert('', 'end', text=f'📂 {name}', open=True)
+        t.insert(p, 'end', text=f'路径：{data["path"]}')
+        t.insert(p, 'end', text=f'格式：{meta["fmt"] or "未知"} · {meta["layers"]} 层板')
+        t.insert(p, 'end', text=f'解析诊断：{meta["diag"]} 条（不可删）')
+        cp = t.insert('', 'end', text=f'🧩 器件（{len(data["comps"])}）',
+                      open=len(data['comps']) <= 30)
+        for ref, value, lcsc, mount, npad in data['comps']:
+            label = f'{ref}  {value}'
+            if lcsc:
+                label += f'  [{lcsc}]'
+            t.insert(cp, 'end', text=label, tags=('comp',), values=(ref,))
+        np_ = t.insert('', 'end', text=f'🕸 网络（{len(data["nets"])}）', open=False)
+        for nm, cnt in data['nets']:
+            t.insert(np_, 'end', text=f'{nm} · {cnt} 连接点', tags=('net',))
+        dp = t.insert('', 'end', text='📄 落盘文档', open=False)
+        n_docs = 0
+        if self.last_result:
+            for pth in self.last_result['report'].get('documents_persisted') or []:
+                t.insert(dp, 'end', text=os.path.basename(pth), tags=('doc',), values=(pth,))
+                n_docs += 1
+        if not n_docs:
+            t.insert(dp, 'end', text='（运行真实流水线后生成）', tags=('dim',))
+        rp = t.insert('', 'end', text='🧾 报告', open=False)
+        for label, path in self._report_entries():
+            t.insert(rp, 'end', text=label, tags=('rep',), values=(path,))
+
+    def _report_entries(self):
+        d = backend.REPORTS
+        if not os.path.isdir(d):
+            return []
+        out = []
+        for f in os.listdir(d):
+            fp = os.path.join(d, f)
+            if os.path.isfile(fp) and f.endswith(('.md', '.json')):
+                out.append((time.strftime('%m-%d %H:%M', time.localtime(
+                    os.path.getmtime(fp))) + '  ' + f, fp))
+        out.sort(reverse=True)
+        return out
+
+    def _on_tree_select(self, _e):
+        sel = self.tree.selection()
+        if not sel:
+            return
+        tags = self.tree.item(sel[0], 'tags') or ()
+        vals = self.tree.item(sel[0], 'values')
+        if 'comp' in tags and vals:
+            self._pv_highlight(vals[0])
+        elif 'rep' in tags and vals:
+            self._show_report(vals[0])
+        elif 'doc' in tags and vals:
+            self._show_report(vals[0])
+
+    def _on_tree_open(self, _e):
+        sel = self.tree.selection()
+        if not sel:
+            return
+        tags = self.tree.item(sel[0], 'tags') or ()
+        vals = self.tree.item(sel[0], 'values')
+        if ('rep' in tags or 'doc' in tags) and vals:
+            try:
+                os.startfile(vals[0])
+            except OSError as e:
+                messagebox.showerror('打开失败', str(e))
+
+    # ---------------------------------------------------------------- 预览
+    def _pv_switch(self):
+        if not self.pv:
+            return
+        want = self.pv_kind_var.get()
+        if want == 'auto':
+            kind = 'schem' if self.pv.get('schem') else ('pcb' if self.pv.get('pcb') else None)
+        else:
+            kind = want if self.pv.get(want) else None
+        self.pv_kind = kind
+        pages = []
+        if kind == 'schem' and self.pv.get('schem'):
+            pages = [p['name'] for p in self.pv['schem']['pages']]
+        self.pv_page_combo.config(values=pages)
+        self.pv_page = 0
+        self.pv_page_combo.set(pages[0] if pages else '')
+        self._pv_redraw()
+
+    def _pv_set_page(self):
+        pages = list(self.pv_page_combo.cget('values') or ())
+        try:
+            self.pv_page = pages.index(self.pv_page_combo.get())
+        except ValueError:
+            self.pv_page = 0
+        self._pv_redraw()
+
+    def _pv_transform(self, bbox, w, h):
+        minx, miny, maxx, maxy = bbox
+        bw = max(1e-6, maxx - minx)
+        bh = max(1e-6, maxy - miny)
+        scale = min((w - 60) / bw, (h - 60) / bh)
+        scale = max(0.02, min(scale, 400))
+        ox = (w - bw * scale) / 2 - minx * scale
+        oy = (h - bh * scale) / 2 + maxy * scale
+        return scale, ox, oy
+
+    def _to_px(self, x, y):
+        s, ox, oy = self.pv_tf
+        return ox + x * s, oy - y * s
+
+    def _pv_items(self):
+        data = self.pv.get(self.pv_kind) if self.pv else None
+        if not data:
+            return None, None, ''
+        if self.pv_kind == 'schem':
+            page = data['pages'][min(self.pv_page, len(data['pages']) - 1)]
+            return page['items'], page['bbox'], data.get('unit_note', '')
+        return data['items'], data['bbox'], data.get('unit_note', '')
+
+    def _pv_redraw(self):
+        c = self.canvas
+        c.delete('all')
+        self.pv_ids = {}
+        self.pv_hl = None
+        items, bbox, note = (self._pv_items() if self.pv else (None, None, ''))
+        if not items:
+            c.create_text(10, 10, anchor='nw', fill=MUTED,
+                          text='该工程没有可解析的预览数据（等待加载或选择其他工程）')
+            self.pv_info.config(text='无预览数据')
+            return
+        w = max(c.winfo_width(), 640)
+        h = max(c.winfo_height(), 400)
+        self.pv_tf = self._pv_transform(bbox, w, h)
+        title = ('原理图预览' if self.pv_kind == 'schem' else 'PCB 预览（板框 / 器件 / 焊盘）')
+        self._draw_scene(items, bbox, title + ('　|　' + note if note else ''))
+
+    def _draw_scene(self, items, bbox, caption):
+        c = self.canvas
+        s = self.pv_tf[0]
+        for it in items:
+            if it[0] == 'outline':
+                _, ow, oh = it
+                minx, miny, maxx, maxy = bbox
+                x0, y0 = self._to_px(minx, maxy)
+                x1, y1 = self._to_px(minx + ow, maxy - oh)
+                c.create_rectangle(x0, y0, x1, y1, outline='#c084fc', width=2)
+        for it in items:
+            if it[0] == 'wire':
+                _, x1, y1, x2, y2, net = it
+                px1, py1 = self._to_px(x1, y1)
+                px2, py2 = self._to_px(x2, y2)
+                c.create_line(px1, py1, px2, py2, fill='#22c55e', width=2)
+                if net and s > 0.8:
+                    mx, my = (px1 + px2) / 2, (py1 + py2) / 2
+                    c.create_text(mx, my - 6, text=net, fill='#93c5fd',
+                                  font=('Consolas', max(8, min(11, int(8 + s)))))
+        for it in items:
+            if it[0] == 'comp':
+                _, x, y, w_, h_, ref, val = it
+                px, py = self._to_px(x, y)
+                half_w, half_h = w_ * s / 2, h_ * s / 2
+                box = c.create_rectangle(px - half_w, py - half_h, px + half_w, py + half_h,
+                                         outline='#f59e0b', width=2, fill='')
+                if ref:
+                    c.create_text(px, py - half_h - 8, text=ref, fill=TEXT,
+                                  font=('Microsoft YaHei UI', max(8, min(12, int(8 + s)))))
+                self.pv_ids.setdefault(ref, []).append(box)
+        for it in items:
+            if it[0] == 'pad':
+                _, x, y, net = it
+                px, py = self._to_px(x, y)
+                r = max(2, min(4, s))
+                c.create_rectangle(px - r, py - r, px + r, py + r,
+                                   fill='#38bdf8', outline='')
+        c.create_text(10, 8, anchor='nw', fill=MUTED, font=('Microsoft YaHei UI', 9),
+                      text=caption)
+
+    def _pv_fit(self):
+        self._pv_redraw()
+
+    def _pv_zoom(self, e):
+        if not self.pv or not self.pv_tf or not self._pv_items()[0]:
+            return
+        f = 1.15 if e.delta > 0 else 1 / 1.15
+        s, ox, oy = self.pv_tf
+        wx = (e.x - ox) / s
+        wy = (oy - e.y) / s
+        s2 = max(0.02, min(s * f, 800))
+        self.pv_tf = (s2, e.x - wx * s2, e.y + wy * s2)
+        items, bbox, _ = self._pv_items()
+        self.canvas.delete('all')
+        self.pv_ids = {}
+        self._draw_scene(items, bbox, '原理图预览' if self.pv_kind == 'schem' else 'PCB 预览')
+
+    def _pv_pan_start(self, e):
+        self._pan = (e.x, e.y)
+
+    def _pv_pan_move(self, e):
+        if not hasattr(self, '_pan') or not self.pv_tf or not self.pv:
+            return
+        s, ox, oy = self.pv_tf
+        dx, dy = e.x - self._pan[0], e.y - self._pan[1]
+        self._pan = (e.x, e.y)
+        self.pv_tf = (s, ox + dx, oy + dy)
+        items, bbox, _ = self._pv_items()
+        self.canvas.delete('all')
+        self.pv_ids = {}
+        self._draw_scene(items, bbox, '原理图预览' if self.pv_kind == 'schem' else 'PCB 预览')
+
+    def _pv_highlight(self, ref):
+        c = self.canvas
+        if self.pv_hl:
+            try:
+                c.delete(self.pv_hl)
+            except Exception:
+                pass
+        ids = self.pv_ids.get(ref)
+        if not ids:
+            return
+        try:
+            x0, y0, x1, y1 = c.bbox(ids[0])
+        except Exception:
+            return
+        self.pv_hl = c.create_rectangle(x0 - 6, y0 - 6, x1 + 6, y1 + 6,
+                                        outline=RED, width=2)
+        self.status.set(f'已高亮 {ref}（预览由工程文件真实解析绘制）')
+
+    # ---------------------------------------------------------------- 报告
+    def _refresh_reports(self):
+        self.rp_list.delete(0, 'end')
+        entries = self._report_entries()
+        for label, path in entries:
+            self.rp_list.insert('end', label)
+        newest = next((p for _l, p in entries if p.endswith('.json')), None)
+        if newest:
+            try:
+                d = json.load(open(newest, encoding='utf-8'))
+                rep = d.get('final') or {}
+                sub = rep.get('sub') or {}
+                supply = d.get('supply_map') or {}
+                instock = sum(1 for v in supply.values() if v == 'instock')
+                docs = len(d.get('documents_persisted') or [])
+                ra = d.get('real_api') or {}
+                self.rp_sum.config(text=(
+                    f"最新：{os.path.basename(newest)}\n"
+                    f"RI {d.get('initial', {}).get('ri')} → {rep.get('ri')}（{rep.get('grade', '')}）\n"
+                    f"D {sub.get('D', {}).get('score')} / S {sub.get('S', {}).get('score')} / "
+                    f"M {sub.get('M', {}).get('score')} / C {sub.get('C', {}).get('score')}\n"
+                    f"查料 {instock}/{len(supply)} 现货 · 落盘文档 {docs} · "
+                    f"LLM {'真实' if ra.get('llm') else '降级'} / MCP {'真实' if ra.get('lcsc') else '降级'}"))
+            except Exception:
+                self.rp_sum.config(text=os.path.basename(newest))
+        if entries:
+            self.rp_list.selection_clear(0, 'end')
+            self.rp_list.selection_set(0)
+            self._show_report(entries[0][1])
+
+    def _on_report_select(self, _e=None):
+        sel = self.rp_list.curselection()
+        entries = self._report_entries()
+        if sel and sel[0] < len(entries):
+            self._show_report(entries[sel[0]][1])
+
+    def _show_report(self, path):
+        try:
+            s = open(path, encoding='utf-8', errors='replace').read()
+        except OSError as e:
+            s = '读取失败：' + str(e)
+        self.rp_txt.delete('1.0', 'end')
+        self.rp_txt.insert('1.0', s[:12000])
+
+    def _open_selected_report(self):
+        sel = self.rp_list.curselection()
+        entries = self._report_entries()
+        if sel and sel[0] < len(entries):
+            try:
+                os.startfile(entries[sel[0]][1])
+            except OSError as e:
+                messagebox.showerror('打开失败', str(e))
+
+    def _open_latest(self):
+        entries = self._report_entries()
+        if entries:
+            try:
+                os.startfile(entries[0][1])
+            except OSError as e:
+                messagebox.showerror('打开失败', str(e))
+        else:
+            messagebox.showinfo('暂无报告', '还没有生成过报告，先运行一次真实流水线。')
+
+    # ---------------------------------------------------------------- 交互
     def _browse(self):
         p = filedialog.askopenfilename(filetypes=[('工程文件', '*.kicad_pcb'), ('所有文件', '*.*')])
         if p:
             self.path_var.set(p)
+            self._load_project(p)
 
     def _browse_dir(self):
         p = filedialog.askdirectory(title='选择 .eprj3 工程目录（文件夹内含同名 .eprj3 文件）')
@@ -220,20 +643,7 @@ class App:
                 '确认', '该目录下没有 .eprj3 工程文件，仍要使用它吗？'):
             return
         self.path_var.set(p)
-
-    def _open_latest(self):
-        d = backend.REPORTS
-        if not os.path.isdir(d):
-            messagebox.showinfo('暂无报告', '还没有生成过报告，先运行一次真实流水线。')
-            return
-        cands = sorted((os.path.getmtime(os.path.join(d, f)), os.path.join(d, f))
-                       for f in os.listdir(d)
-                       if f.endswith(('.md', '.json'))
-                       and os.path.isfile(os.path.join(d, f)))
-        if cands:
-            os.startfile(max(cands)[1])
-        else:
-            messagebox.showinfo('暂无报告', '还没有生成过报告，先运行一次真实流水线。')
+        self._load_project(p)
 
     def _start_run(self):
         if self.running:
@@ -280,6 +690,7 @@ class App:
         if not sid or not pid:
             messagebox.showerror('缺少参数', '需要真实 session_id 与 project_id')
             return
+
         def work():
             try:
                 r = backend.real_eda_writeback(sid, pid, op, approved=True,
@@ -289,11 +700,23 @@ class App:
                 self.q.put(('wb', '真实回写失败：' + repr(e)))
         threading.Thread(target=work, daemon=True).start()
 
+    def _refresh_doc_nodes(self, rep):
+        t = self.tree
+        docs = [os.path.basename(p) for p in rep.get('documents_persisted') or []]
+        for node in t.get_children():
+            if str(t.item(node, 'text')).startswith('📄'):
+                for ch in t.get_children(node):
+                    t.delete(ch)
+                if docs:
+                    for d_ in docs:
+                        t.insert(node, 'end', text=d_, tags=('doc',))
+                else:
+                    t.insert(node, 'end', text='（本次运行未落盘文档）', tags=('dim',))
+
     def _drain(self):
         try:
             while True:
-                item = self.q.get_nowait()
-                kind, val = item
+                kind, val = self.q.get_nowait()
                 if kind == 'log':
                     msg, tag = val
                     self._log(msg, tag)
@@ -307,6 +730,8 @@ class App:
                 elif kind == 'wb':
                     self.wb_txt.insert('end', val + '\n')
                     self.wb_txt.see('end')
+                elif kind == 'project_loaded':
+                    self._on_project_loaded(val)
                 elif kind == 'result':
                     res = val
                     rep = res['report']
@@ -324,6 +749,8 @@ class App:
                         self.diag_txt.insert('end', f"{e['code']}: {e['message']}\n")
                     if not rep.get('diagnostics'):
                         self.diag_txt.insert('end', '无诊断事件\n')
+                    self._refresh_doc_nodes(rep)
+                    self._refresh_reports()
         except queue.Empty:
             pass
         self.root.after(120, self._drain)
