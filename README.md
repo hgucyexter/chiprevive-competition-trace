@@ -178,29 +178,45 @@ chiprevive-competition-trace/
 ├── README.md                     ← 本文件（中文 README，含参赛话题）
 ├── ACCEPTANCE.md                 ← 目标验收表（A 类达成 + B 类限制披露）
 ├── TIMELINE.md                   ← 逐日 / 逐指挥单留痕时间线
+├── LICENSE                       ← MIT 开源许可证（含第三方边界说明）
 ├── cases/                        ← 5 个可运行测试案例 + 一键 run_cases.py（纯标准库）
+├── cloud/                        ← 云端/CLI 引擎源码（v1.8 终态，与 dist zip 同源，可读可跑）
+│   ├── src/                      ←   核心引擎（评分/供应链/多智能体/几何/wishful_repro 智能体）
+│   ├── scripts/                  ←   可执行入口（repro_board.py 真复刻执行器等）
+│   ├── tests/                    ←   16 套件 309 项离线护栏 + run_all.py
+│   ├── data/samples/             ←   demo_sensor / pic_programmer 教学样例工程
+│   └── docs/known_boundaries.md  ←   已知边界清单
+├── desktop/                      ← 桌面真应用（ChipRevive.exe 启动器 + tkinter 三栏 IDE GUI）
+│   ├── ChipRevive.exe/.cmd       ←   C 原生启动器（找系统 Python 拉起 GUI）
+│   ├── app/                      ←   gui.py（工程树/预览/报告侧栏/许愿式开发页签）+ backend.py + realview.py
+│   ├── core/ adapters/           ←   桌面侧引擎封装
+│   ├── scripts/ tests/           ←   复刻执行器副本与桌面护栏
+│   └── data/                     ←   运行时生成（不入库；见 desktop/data/README.md）
 ├── docs/
 │   ├── 00_PROJECT_STATUS.md      ← 自包含项目总览（结论/口径/实测/边界/红线）
-│   ├── CHANGELOG.md              ← v1.1–v1.6 逐项改动与口径变更
+│   ├── CHANGELOG.md              ← v1.1–v1.8 逐项改动与口径变更
 │   ├── TEST_CASES.md             ← 安装步骤 / 运行命令 / 各案例预期结果
 │   ├── MODEL_VERIFICATION.md     ← 模型接入与兼容性验证记录（DeepSeek）
 │   ├── DEV_RECORD.md             ← 开发记录与逐提交对应关系
+│   ├── REPO_GUIDE.md             ← 仓库结构详解与快速上手导航（详版）
 │   ├── VIDEO_SCRIPT.md           ← 演示视频分镜脚本与录制清单
 │   ├── SUBMISSION_CHECKLIST.md   ← 赛事提交要求逐条对照
+│   ├── wishful_agent_REPRO_OK_v39.md ← 许愿式智能体端到端 REPRO_OK 完整战报
 │   ├── return_reports/           ← 001–006 六份回令
 │   ├── checkpoints/              ← 各版本断点交接单
 │   └── wiring/                   ← 本地接线报告、飞书澄清说明
-├── cloud/                        ← v1.6 云端工程源码（与 dist/v1.6 zip 同源，可读可跑）
-├── desktop/                      ← 桌面真应用源码（app/core/adapters/scripts/tests/samples/reference）
-├── evidence/
+├── evidence/                     ← 全部实测证据（原始 JSON / 截图 / 工程 / SHA256 清单）
 │   ├── real_api/                 ← 真 API 报告 JSON/MD + 5 个落盘文档快照
 │   ├── approval_off/             ← 未批准态（39/56）报告，用对照 S=24.4
 │   ├── partno/                   ← 料号审批候选与真 MCP 核对证据
+│   ├── real_writeback/           ← 原理图 Source API 真实回写证据（2026-12-31 打通）
+│   ├── repro_board/              ← v1.7 手工规格真复刻证据（REPRO_OK）
+│   ├── wishful_agent/            ← v1.8 智能体链路端到端 REPRO_OK 证据（含复刻工程实体）
 │   └── SHA256SUMS.txt            ← dist/docs/evidence 全部文件 SHA256 清单
-└── dist/                         ← v1.1–v1.6 六个历史工程包（不可变归档）
+└── dist/                         ← v1.1–v1.8 八个版本工程包（不可变归档，git 历史同源）
 ```
 
-> `cloud/README.md` 是项目起点（v1.0）的说明快照，其中的旧数字（如 119 项）已被后续版本取代；**最新口径以本 README、`ACCEPTANCE.md` 与 `docs/00_PROJECT_STATUS.md` 为准**。
+> `cloud/README.md` 是项目起点（v1.0）的说明快照，其中的旧数字（如 119 项）已被后续版本取代；**最新口径以本 README、`ACCEPTANCE.md` 与 `docs/00_PROJECT_STATUS.md` 为准**。评委与开源读者建议从 `docs/REPO_GUIDE.md` 进入——它是全仓库的详版导航。
 
 ---
 
@@ -265,5 +281,14 @@ chiprevive-competition-trace/
 - 统一参赛话题：**`#嘉立创EDA AI生态热身赛`**（本 README 与演示视频发布简介均须完整保留；请勿删除或改写）。
 - 作品为赛事期间新立项开发（2026-12-28 起），源码与开发记录公开于本 GitHub 仓库，评审期间保持可访问。
 - 说明：本仓库归档由本地工作区交付件整理生成；所有版本包、报告与文档的原始 SHA256 见 `evidence/SHA256SUMS.txt` 与 `docs/00_PROJECT_STATUS.md` §6。
+
+---
+
+## 14. 开源许可
+
+- 本仓库以 **MIT License** 开源（见根目录 [`LICENSE`](LICENSE)）。
+- 覆盖范围：`cloud/`、`desktop/`（含 `ChipRevive.exe` 启动器）、`cases/`、`docs/`、`evidence/`（含复刻工程 `repro_v39.eprj3`）、`dist/` 八个版本包；样例工程同样按 MIT 开源。
+- 第三方边界：运行时在线服务（DeepSeek API、立创商城 MCP、嘉立创 EDA 专业版）归各自权利人所有，本仓库不含其代码与密钥，凭证一律不入库。
+- 二次开发请遵守 `README.md` §12 红线与 `docs/REPO_GUIDE.md` §6 贡献者须知；仓库导航见 `docs/REPO_GUIDE.md`。
 
 `#嘉立创EDA AI生态热身赛`
